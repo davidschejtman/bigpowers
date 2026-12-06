@@ -20,7 +20,7 @@ warn() { printf '  CONFLICT: %s\n' "$1"; conflicts=$((conflicts + 1)); }
 ok()   { printf '  ok: %s\n' "$1"; }
 
 # Resolve a symlink chain to a real path (echo nothing when unresolvable).
-resolve() {
+resolve_link() {
   local p="$1" dir base cur hops=0
   [[ -e "$p" || -L "$p" ]] || return 0
   dir="$(dirname "$p")"; base="$(basename "$p")"
@@ -61,7 +61,7 @@ fi
 if [[ -d "$PI_GLOBAL" ]]; then
   for entry in "$PI_GLOBAL"/*/; do
     [[ -L "${entry%/}" ]] || continue
-    real="$(resolve "${entry%/}")"
+    real="$(resolve_link "${entry%/}")"
     if [[ -n "$real" ]] && is_bigpowers "$real"; then
       pi_symlinks=1
       break
