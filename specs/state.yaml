@@ -1,7 +1,7 @@
 active_flow: fix_bug
 active_epic: null
 active_story: null
-bug_id: BUG-2026-11-26-agy-plugin-install
+bug_id: consumer-project-defects
 bigpowers_version: 2.96.4
 bug_cycle:
   current_step: 4
@@ -10,9 +10,10 @@ bug_cycle:
   - 2
   - 3
 handoff:
-  next_skill: validate-fix
-  context: 'BUG-2026-11-26-agy-plugin-install: Antigravity global installer targets ~/.gemini/config/plugins/bigpowers
-    as a native plugin with plugin.json. Golden suite 65/65 passed.'
+  next_skill: verify-work
+  context: 'fix/consumer-project-defects: skills, scripts and guard-git made to work in consumer projects
+    (633336b3, 9fa31a4f, 4b4d885f) plus uncommitted hook/script work. agy-plugin-install branch already
+    closed out; state realigned 2026-12-06.'
   epic: null
 epic_cycle: null
 decisions:
@@ -68,6 +69,17 @@ decisions:
     so dormant); the guard turns it into a clear FAIL.
 - gate: preflight-green-e83
   reason: 'After the fix: compliance GATE PASS 98%, golden gates 62/62, trace-stories strict exit 0.'
+- gate: preflight-red-consumer-defects
+  reason: 'Golden 61/67 on fix/consumer-project-defects @ 4b4d885f. Env-only (pass with .venv first on
+    PATH / outside omp shell): g06-migrate-version, security-migration, tombstone-mechanism (bare python3
+    lacks PyYAML), verify-distribution + e89s03 (omp harness `resolve` shadows the script function). Real:
+    prod-dependency-audit (cross-spawn 7.0.6 critical via @modelcontextprotocol/sdk), story-verify e80s02
+    (9fa31a4f made smoke-test verify require a smoke log absent in this repo).'
+- gate: preflight-rerun-2026-12-06
+  reason: 'After 68c18e7a/ba505d69/01dcdffe: compliance 0, trace 0; golden 62/67 under env -i, the 4 non-story
+    failures pass in a normal shell. story-verify still red: e89s03 (omp `resolve` shadow) and e90s01/e92s01
+    (this machine has both pi package and ~/.pi/agent/skills symlink channels: real local conflict, user
+    decision). verify-work blocked.'
 metrics:
   story_start: null
   story_end: null
@@ -81,6 +93,7 @@ metrics:
       calls: 2
       total_seconds: 1083.0
       avg_seconds: 541.5
+      _start: '2026-12-06T20:39:26Z'
     release-branch:
       calls: 0
       total_seconds: 0
@@ -97,5 +110,7 @@ release:
   last_tag: v2.96.4
   last_publish: '2026-11-04T01:52:15Z'
 git:
-  branch: main
-  hash: 3251e1b0
+  branch: fix/consumer-project-defects
+  hash: 75edf903
+vcs:
+  kind: git
