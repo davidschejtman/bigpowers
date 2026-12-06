@@ -524,13 +524,104 @@ function ensurePythonEnvironment(repoRoot) {
   }
 }
 
+function packageScriptTarget(repoRoot, name) {
+  return path.join(repoRoot, 'scripts', name);
+}
+
+function isBigpowersScriptLink(linkPath, repoRoot) {
+  let target;
+  try {
+    target = fs.realpathSync(linkPath);
+  } catch {
+    try {
+      target = path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath));
+    } catch {
+      return false;
+    }
+  }
+  const currentRoot = path.resolve(repoRoot, 'scripts');
+  return target === currentRoot || target.startsWith(currentRoot + path.sep)
+    || target.includes(path.sep + 'node_modules' + path.sep + 'bigpowers' + path.sep + 'scripts' + path.sep);
+}
+
+function gitExcludePath(cwd) {
+  try {
+    const value = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], {
+      cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return value ? path.resolve(cwd, value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function addScriptExcludes(cwd, names) {
+  const exclude = gitExcludePath(cwd);
+  if (!exclude) return;
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  const existing = fs.existsSync(exclude) ? fs.readFileSync(exclude, 'utf8') : '';
+  const lines = new Set(existing.split(/\r?\n/).filter(Boolean));
+  for (const name of names) lines.add(`/scripts/${name}`);
+  fs.writeFileSync(exclude, `${Array.from(lines).join('\n')}\n`);
+}
+
+function removeScriptExcludes(cwd, names) {
+  const exclude = gitExcludePath(cwd);
+  if (!exclude || !fs.existsSync(exclude)) return;
+  const remove = new Set(names.map((name) => `/scripts/${name}`));
+  const lines = fs.readFileSync(exclude, 'utf8').split(/\r?\n/);
+  fs.writeFileSync(exclude, `${lines.filter((line) => !remove.has(line)).join('\n')}`);
+}
+
 function initProject(repoRoot) {
   const cwd = process.cwd();
   const python = ensurePythonEnvironment(repoRoot);
   if (path.resolve(cwd) === path.resolve(repoRoot)) {
     return { skipped: 'cwd-is-package', python };
   }
-  linkDir(path.join(repoRoot, 'scripts'), path.join(cwd, 'scripts'));
+  const scriptsDir = path.join(cwd, 'scripts');
+  const sourceDir = path.join(repoRoot, 'scripts');
+  let scriptsMode = 'directory-link';
+  let scriptsExists = false;
+  try {
+    scriptsExists = fs.lstatSync(scriptsDir).isDirectory() && !fs.lstatSync(scriptsDir).isSymbolicLink();
+  } catch {}
+  if (scriptsExists) {
+    scriptsMode = 'per-file';
+    const sourceNames = fs.readdirSync(sourceDir);
+    const sourceSet = new Set(sourceNames);
+    for (const name of fs.readdirSync(scriptsDir)) {
+      const dst = path.join(scriptsDir, name);
+      let st;
+      try { st = fs.lstatSync(dst); } catch { continue; }
+      if (st.isSymbolicLink() && isBigpowersScriptLink(dst, repoRoot)
+        && !sourceSet.has(name)) {
+        fs.unlinkSync(dst);
+      }
+    }
+    const skipped = [];
+    for (const name of sourceNames) {
+      const src = packageScriptTarget(repoRoot, name);
+      const dst = path.join(scriptsDir, name);
+      let st;
+      try { st = fs.lstatSync(dst); } catch { st = null; }
+      if (st && !(st.isSymbolicLink() && isBigpowersScriptLink(dst, repoRoot))) {
+        skipped.push(name);
+        continue;
+      }
+      assertReplaceable(dst);
+      if (st) fs.rmSync(dst, { force: true, recursive: true });
+      createLink(src, dst);
+    }
+    addScriptExcludes(cwd, sourceNames);
+    if (skipped.length) {
+      console.warn(`bigpowers init: kept existing scripts entries: ${skipped.join(', ')}`);
+    }
+    console.log('bigpowers init: scripts per-file mode');
+  } else {
+    linkDir(sourceDir, scriptsDir);
+    console.log('bigpowers init: scripts directory-link mode');
+  }
   const created = [];
   for (const rel of [
     path.join('specs', 'bugs'),
@@ -549,7 +640,7 @@ function initProject(repoRoot) {
       created.push(rel);
     }
   }
-  return { skipped: null, scriptsLinked: true, created, python };
+  return { skipped: null, scriptsLinked: true, scriptsMode, created, python };
 }
 
 // Inverse of initProject: remove ONLY the managed scripts symlink and specs/
@@ -558,9 +649,16 @@ function initProjectRemove(repoRoot) {
   const cwd = process.cwd();
   const scriptsLink = path.join(cwd, 'scripts');
   try {
-    if (fs.lstatSync(scriptsLink).isSymbolicLink()
-      && fs.readlinkSync(scriptsLink) === path.join(repoRoot, 'scripts')) {
+    const st = fs.lstatSync(scriptsLink);
+    if (st.isSymbolicLink() && fs.readlinkSync(scriptsLink) === path.join(repoRoot, 'scripts')) {
       fs.unlinkSync(scriptsLink);
+    } else if (st.isDirectory() && !st.isSymbolicLink()) {
+      const names = fs.readdirSync(path.join(repoRoot, 'scripts'));
+      for (const name of fs.readdirSync(scriptsLink)) {
+        const p = path.join(scriptsLink, name);
+        if (isBigpowersScriptLink(p, repoRoot)) fs.unlinkSync(p);
+      }
+      removeScriptExcludes(cwd, names);
     }
   } catch {}
   const docsCi = path.join(cwd, 'docs', 'templates', 'ci');

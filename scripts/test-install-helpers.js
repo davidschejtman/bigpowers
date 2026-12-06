@@ -8,6 +8,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { mkdtempSync, rmSync } = fs;
 
 const ROOT = path.resolve(__dirname, '..');
@@ -390,18 +391,29 @@ try {
         'init --remove must remove the untouched scaffolded specs tree'
       );
 
-      // (c) refuses a pre-existing non-managed scripts/ (never clobbers)
+      // (c) a pre-existing real scripts/ uses per-file mode without clobbering
       fs.mkdirSync(path.join(consumerDir, 'scripts'));
-      fs.writeFileSync(path.join(consumerDir, 'scripts', 'mine.sh'), 'echo mine\n');
-      assert.throws(
-        () => initProject(ROOT),
-        /Refusing to replace/,
-        'init must refuse a user-owned scripts/ dir'
-      );
-      assert.ok(
-        fs.existsSync(path.join(consumerDir, 'scripts', 'mine.sh')),
-        'user-owned scripts/ content must survive the refusal'
-      );
+      execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: consumerDir });
+      const collisionName = fs.readdirSync(path.join(ROOT, 'scripts'))
+        .find((name) => name.endsWith('.sh'));
+      const collision = path.join(consumerDir, 'scripts', collisionName);
+      fs.writeFileSync(collision, 'echo mine\n');
+      initProject(ROOT);
+      assert.strictEqual(fs.readFileSync(collision, 'utf8'), 'echo mine\n',
+        'user-owned scripts entry must survive per-file init');
+      const linkedName = fs.readdirSync(path.join(ROOT, 'scripts'))
+        .find((name) => name !== collisionName);
+      assert.ok(fs.lstatSync(path.join(consumerDir, 'scripts', linkedName)).isSymbolicLink(),
+        'per-file init must link package scripts entries');
+      assert.ok(fs.lstatSync(path.join(consumerDir, 'scripts', 'lib')).isSymbolicLink(),
+        'per-file init must link scripts/lib');
+      const excludePath = path.join(consumerDir, '.git', 'info', 'exclude');
+      const excludes = fs.readFileSync(excludePath, 'utf8');
+      assert.ok(excludes.includes(`/scripts/${linkedName}`), 'per-file links must be git-excluded');
+      const before = fs.readdirSync(path.join(consumerDir, 'scripts')).sort();
+      initProject(ROOT);
+      assert.deepStrictEqual(fs.readdirSync(path.join(consumerDir, 'scripts')).sort(), before,
+        'per-file init must be idempotent');
     } finally {
       process.chdir(savedInitCwd);
       rmSync(consumerDir, { recursive: true, force: true });

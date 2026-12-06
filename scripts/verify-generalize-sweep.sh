@@ -7,7 +7,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+PACKAGE_ROOT="$(cd "$(cd "$SCRIPT_DIR/lib" && pwd -P)/../.." && pwd)"
+REPO_ROOT="$(pwd -P)"
 WORK_ROOT="${PWD:-$REPO_ROOT}"
 
 validate_artifact() {
@@ -33,7 +34,7 @@ self_test() {
 }
 JSON
   validate_artifact "$sample"
-  grep -q 'generalize-fix' "$REPO_ROOT/skills/validate-fix/SKILL.md"
+  grep -q 'generalize-fix' "$PACKAGE_ROOT/skills/validate-fix/SKILL.md"
   echo "verify-generalize-sweep: self-test OK"
 }
 

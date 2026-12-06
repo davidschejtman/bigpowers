@@ -13,7 +13,7 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-PACKAGE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+PACKAGE_ROOT="$(cd "$(cd "$SCRIPT_DIR/lib" && pwd -P)/../.." && pwd)"
 SKILL_MD="$PACKAGE_ROOT/skills/security-review/SKILL.md"
 FIXTURES="$PACKAGE_ROOT/skills/security-review/fixtures"
 

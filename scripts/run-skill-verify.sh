@@ -21,7 +21,7 @@ fi
 # consumer project scripts/ is a symlink to the package, so the skills live
 # under the package's physical root, not under the project.
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PACKAGE_ROOT="$(dirname "$(cd "$(dirname "$0")" && pwd -P)")"
+PACKAGE_ROOT="$(cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/lib" && pwd -P)/../.." && pwd)"
 cd "$REPO_ROOT"
 SKILLS_ROOT="$PACKAGE_ROOT"
 [[ -d "$PACKAGE_ROOT/skills" ]] && SKILLS_ROOT="$PACKAGE_ROOT/skills"

@@ -17,9 +17,10 @@
 
 set -uo pipefail
 
-REPO_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PACKAGE_ROOT="$(cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/lib" && pwd -P)/../.." && pwd)"
+REPO_ROOT="$(pwd -P)"
 # shellcheck source=lib/detect-forge.sh
-source "$REPO_ROOT/scripts/lib/detect-forge.sh"
+source "$PACKAGE_ROOT/scripts/lib/detect-forge.sh"
 
 EXIT_UNSUPPORTED_FORGE=3
 MODE="${1:---detect}"
@@ -125,7 +126,7 @@ run_self_test() {
   local root
   root=$(forge_template_root)
   case "$root" in
-    "$REPO_ROOT"/*) : ;;
+    "$PACKAGE_ROOT"/*) : ;;
     *) echo "FAIL: self-test — default template root escapes the package: $root"; problems=$((problems + 1)) ;;
   esac
   if printf '%s' "$root" | grep -q 'danielvm-git\|~/Developer/.github'; then

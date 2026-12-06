@@ -6,8 +6,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+PACKAGE_ROOT="$(cd "$(cd "$SCRIPT_DIR/lib" && pwd -P)/../.." && pwd)"
+REPO_ROOT="$(pwd -P)"
 source "$SCRIPT_DIR/lib/python-env.sh"
+resolve_python
 WORK_ROOT="${PWD:-$REPO_ROOT}"
 self_test() {
   local dir="$WORK_ROOT/specs/verifications/fixtures/contracts-selftest"
