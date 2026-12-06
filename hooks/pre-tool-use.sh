@@ -15,7 +15,6 @@ PROTECTED_BRANCHES=("main" "master")
 LEGACY_DANGEROUS=(
   "git reset --hard"
   "git clean -f"
-  "git branch -D"
   "push --force"
   "push -f"
 )

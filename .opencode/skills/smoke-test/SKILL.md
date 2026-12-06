@@ -64,7 +64,13 @@ The runner performs curl requests per check, records pass/fail per assertion, an
 
 ### 4. Generate report
 
-Capture stdout from `run-smoke.sh` as evidence. Persist to `specs/verifications/smoke-<date>.log` for release-branch.
+Persist the runner output as evidence for release-branch:
+
+```bash
+mkdir -p specs/verifications
+bash scripts/run-smoke.sh "${DEPLOY_URL:-}" "${SMOKE_CHECKS_FILE:-smoke-checks.yaml}" \
+  > "specs/verifications/smoke-$(date -u +%Y-%m-%dT%H%M%SZ).log" 2>&1
+```
 
 ## Integration with deploy skill
 
@@ -78,7 +84,9 @@ Part of **★ VERIFY ★**: `verify-work` → `validate-contracts` → `smoke-te
 
 ## Verify
 
-→ verify: `test -x scripts/run-smoke.sh && grep -q 'run-smoke.sh' skills/smoke-test/SKILL.md && ! grep -q 'See \[REFERENCE.md\](REFERENCE.md)$' skills/smoke-test/SKILL.md && echo OK`
+The verify asserts the newest smoke log ends in a passing run.
+
+→ verify: `test -x scripts/run-smoke.sh && L=$(ls -t specs/verifications/smoke-*.log 2>/dev/null | head -1) && test -n "$L" && grep -qx 'All checks passed.' "$L"`
 
 ---
 

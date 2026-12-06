@@ -107,5 +107,6 @@ See [REFERENCE.md](REFERENCE.md).
 ## Verify
 
 → verify: `bash scripts/wire-ci.sh --self-test`
-→ verify: `test -f docs/templates/ci/github/test-build-release-node.yml && test -f scripts/lib/detect-forge.sh`
-→ verify: `grep -q wire-ci SKILL-INDEX.md`
+→ verify: `ls -d .github/workflows/*.y*ml .gitlab-ci.yml bitbucket-pipelines.yml .forgejo/workflows/*.y*ml .gitea/workflows/*.y*ml .woodpecker.yml .woodpecker/*.y*ml 2>/dev/null | grep -q .`
+
+The second verify is forge-neutral: it passes when the project has a CI config for any forge, whether `--apply` wrote it (GitHub) or you wrote it by hand (§ Unsupported forges).

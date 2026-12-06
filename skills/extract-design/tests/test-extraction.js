@@ -237,15 +237,33 @@ if (puppeteerPkg) {
     assert(styles.length > 0, 'Should have DOM elements even without explicit styles');
   });
 
-  t('Dark mode pass runs without error', async () => {
-    const pm = await import(puppeteerPkg);
-    const { BrowserExtractor } = await import('../scripts/lib/browser.js');
-    const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
-    const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
-    const result = await ex.extract(fixture);
-    // Swiss grid is light-only — dark should be null or have styles
-    assert(result.dark === null || result.dark.styles !== undefined, 'Dark pass should complete');
-  });
+t('Pseudo-state detection runs before browser close', async () => {
+  const pm = await import(puppeteerPkg);
+  const { BrowserExtractor } = await import('../scripts/lib/browser.js');
+  const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
+  const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
+  const result = await ex.extract(fixture, { keepOpen: true });
+  const style = result.light.styles.find(s => s.backgroundColor && s.width && s.height);
+  const variants = await ex.detectPseudoStates(style ? [{
+    componentName: 'fixture-component',
+    backgroundColor: style.backgroundColor,
+    textColor: style.color,
+    width: parseInt(style.width) || 0,
+    height: parseInt(style.height) || 0,
+  }] : []);
+  assert(variants && typeof variants === 'object', 'Should return pseudo-state variants');
+  await ex.close();
+});
+
+t('Dark mode pass runs without error', async () => {
+  const pm = await import(puppeteerPkg);
+  const { BrowserExtractor } = await import('../scripts/lib/browser.js');
+  const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
+  const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
+  const result = await ex.extract(fixture);
+  // Swiss grid is light-only — dark should be null or have styles
+  assert(result.dark === null || result.dark.styles !== undefined, 'Dark pass should complete');
+});
 } else {
   console.log('\nIntegration tests (Puppeteer)\n');
   skip('Puppeteer tests', 'Puppeteer not installed. Install with: npm install puppeteer');
@@ -302,6 +320,50 @@ t('classifyRounded handles mixed px+rem units', async () => {
   const m = [{ borderRadius: '16px' },{ borderRadius: '1rem' },{ borderRadius: '16px' },{ borderRadius: '1rem' }];
   assert(classifyRounded(m).rounded.sm || classifyRounded(m).rounded.md);
 });
+
+// story: respond-review-r1 (A-S15, B11) — the handoff is written with a real
+// YAML load/dump: a blank line inside `handoff:`, `handoff: null` and other
+// handoff keys must not corrupt state.yaml or drop data.
+{
+  const { writeGrillMeHandoff } = await import('../scripts/lib/state.js');
+  const yaml = (await import('js-yaml')).default;
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(resolve(tmpdir(), 'extract-design-state-'));
+  const statePath = resolve(dir, 'specs/state.yaml');
+  // roundTrip(before): seed state.yaml with `before` (null = no file), write the handoff, parse the result.
+  const roundTrip = (before) => {
+    rmSync(dirname(statePath), { recursive: true, force: true });
+    if (before !== null) { mkdirSync(dirname(statePath), { recursive: true }); writeFileSync(statePath, before); }
+    writeGrillMeHandoff({ tokenCount: 3, uncertainDecisions: ['primary color'] }, statePath);
+    return yaml.load(readFileSync(statePath, 'utf8'));
+  };
+  try {
+    t('handoff with a blank line inside is replaced, other keys kept', () => {
+      const s = roundTrip('active_flow: build_epic\nhandoff:\n  next_skill: x\n\n  context: keep\nvcs:\n  kind: git\n');
+      assert(s.active_flow === 'build_epic' && s.vcs.kind === 'git', 'top-level keys lost');
+      assert(s.handoff.next_skill === 'grill-me', 'next_skill not set');
+      assert(s.handoff.context === 'keep', 'existing handoff key dropped');
+      assert(s.handoff.uncertain_decisions[0] === 'primary color', 'uncertain decisions missing');
+    });
+    t('handoff: null becomes a single handoff mapping', () => {
+      const s = roundTrip('active_flow: planning\nhandoff: null\n');
+      assert(s.active_flow === 'planning');
+      assert(s.handoff && s.handoff.next_skill === 'grill-me', 'handoff not written');
+      assert((readFileSync(statePath, 'utf8').match(/^handoff:/gm) || []).length === 1, 'duplicate handoff key');
+    });
+    t('missing state.yaml is created', () => {
+      const s = roundTrip(null);
+      assert(s.handoff.next_skill === 'grill-me');
+    });
+    t('unparseable state.yaml is left untouched', () => {
+      const bad = 'handoff: [unterminated\n';
+      writeFileSync(statePath, bad);
+      writeGrillMeHandoff({}, statePath);
+      assert(readFileSync(statePath, 'utf8') === bad, 'corrupt state was rewritten');
+    });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 
 // ================================================================
 // Summary

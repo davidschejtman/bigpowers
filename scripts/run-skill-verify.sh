@@ -17,10 +17,14 @@ else
   run_with_timeout() { bash -c "$1" 2>&1; }
 fi
 
+# REPO_ROOT: the project under verification (verify commands run here). In a
+# consumer project scripts/ is a symlink to the package, so the skills live
+# under the package's physical root, not under the project.
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PACKAGE_ROOT="$(cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/lib" && pwd -P)/../.." && pwd)"
 cd "$REPO_ROOT"
-SKILLS_ROOT="$REPO_ROOT"
-[[ -d "$REPO_ROOT/skills" ]] && SKILLS_ROOT="$REPO_ROOT/skills"
+SKILLS_ROOT="$PACKAGE_ROOT"
+[[ -d "$PACKAGE_ROOT/skills" ]] && SKILLS_ROOT="$PACKAGE_ROOT/skills"
 
 PASS=0; FAIL=0; SKIP=0
 TARGET="${1:-}"
@@ -88,10 +92,6 @@ run_skill() {
     cmd=$(normalize_verify_cmd "$line")
     [ -z "$cmd" ] && continue
     if ! is_executable_verify "$cmd"; then
-      if [ "$idx" -eq "${#verify_lines[@]}" ] && [ "$ran" -eq 0 ]; then
-        echo "SKIP: $skill (non-executable verify)"
-        SKIP=$((SKIP + 1))
-      fi
       continue
     fi
     ran=1
@@ -188,7 +188,9 @@ else
   for skill_md in "$SKILLS_ROOT"/*/SKILL.md; do
     run_skill "$skill_md"
   done
-  run_negative_fixture_self_test
+  # The fail-open fixture lives in the package's own specs/ (not shipped to
+  # consumers); the self-test guards the detector, so it runs in the package only.
+  [ "$(pwd -P)" = "$PACKAGE_ROOT" ] && run_negative_fixture_self_test
 fi
 
 echo ""

@@ -99,15 +99,19 @@ When the plan touches shared state, async, or multi-threaded code:
 
 
 
+
+## Verify
+
+→ verify: `grep -qE '^#{2,3} Language' specs/tech-architecture/tech-stack.md || ls specs/adr/*.md >/dev/null 2>&1`
 <!-- story: e07s03 -->
 
 ---
 
 # ADR Format
 
-ADRs live in `docs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc.
+ADRs live in `specs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc.
 
-Create the `docs/adr/` directory lazily — only when the first ADR is needed.
+Create the `specs/adr/` directory lazily — only when the first ADR is needed.
 
 ## Template
 
@@ -129,7 +133,7 @@ Only include these when they add genuine value. Most ADRs won't need them.
 
 ## Numbering
 
-Scan `docs/adr/` for the highest existing number and increment by one.
+Scan `specs/adr/` for the highest existing number and increment by one.
 
 ## When to offer an ADR
 

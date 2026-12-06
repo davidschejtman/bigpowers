@@ -3,80 +3,77 @@
 # test-completeness-critic-scope.sh — regression test for
 # BUG-2026-07-23-completeness-critic-code-tags-schema-drift: the zero-tag
 # check must scope to the active story only (not siblings/other epics), and
-# must WARN — not silently no-op — when active_story is unset or unresolved.
+# must WARN — not silently no-op — when active_story_id is unset or unresolved.
+#
+# Runs the critic inside a throwaway project (mktemp), so the package's own
+# specs/ is never touched.
 #
 # Usage: bash scripts/test-completeness-critic-scope.sh
 
 set -euo pipefail
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-NC='\033[0m'
+PACKAGE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+CRITIC="$PACKAGE_ROOT/scripts/lib/completeness-critic.sh"
 
 TA_PASS=0
 TA_FAIL=0
-TA_TMPDIR=""
-source "$REPO_ROOT/scripts/lib/test-assertions.sh"
-# NOT `trap ta_cleanup EXIT` — this script's cleanup restores backed-up
-# specs/state.yaml and specs/traceability-matrix.json, not a TA_TMPDIR.
+TA_TMPDIR="$(mktemp -d)"
+source "$PACKAGE_ROOT/scripts/lib/test-assertions.sh"
+trap ta_cleanup EXIT
 
-STATE_FILE="specs/state.yaml"
-MATRIX_FILE="specs/traceability-matrix.json"
-STATE_BACKUP=$(mktemp)
-MATRIX_BACKUP=$(mktemp)
-cp "$STATE_FILE" "$STATE_BACKUP"
-cp "$MATRIX_FILE" "$MATRIX_BACKUP"
-
-completeness_critic_test_cleanup() {
-  cp "$STATE_BACKUP" "$STATE_FILE"
-  cp "$MATRIX_BACKUP" "$MATRIX_FILE"
-  rm -f "$STATE_BACKUP" "$MATRIX_BACKUP"
-}
-trap completeness_critic_test_cleanup EXIT
+mkdir -p "$TA_TMPDIR/specs/verifications"
+echo '{"findings":[]}' > "$TA_TMPDIR/specs/blind-spots.json"
 
 run_critic() {
-  bash scripts/lib/completeness-critic.sh 2>&1 || true
+  (cd "$TA_TMPDIR" && bash "$CRITIC" 2>&1) || true
+}
+
+write_state() {
+  printf 'active_flow: build_epic\n%s' "$1" > "$TA_TMPDIR/specs/state.yaml"
 }
 
 # Fixture matrix: one untagged sibling story (e00s02) that must NOT block,
 # and the active story (e00s01) which is under test.
 write_matrix() {
-  local active_links="$1"
-  cat > "$MATRIX_FILE" <<FIXTUREEOF
+  cat > "$TA_TMPDIR/specs/traceability-matrix.json" <<FIXTUREEOF
 {
   "stories": [
-    {"id": "e00s01", "status": "in_progress", "links": ${active_links}},
+    {"id": "e00s01", "status": "in_progress", "links": $1},
     {"id": "e00s02", "status": "todo", "links": []}
   ]
 }
 FIXTUREEOF
 }
 
-# --- Scenario: active_story unset → WARNING, not silent pass ---
-sed -i.bak '/^active_story:/d' "$STATE_FILE" && rm -f "${STATE_FILE}.bak"
+# --- Scenario: active_story_id unset → WARNING, not silent pass ---
+write_state ''
 write_matrix '[]'
-output=$(run_critic)
-if echo "$output" | grep -q "\[WARNING\].*no active_story set"; then
-  ta_pass "unset active_story produces an explicit WARNING"
+if run_critic | grep -q "\[WARNING\].*no active_story_id set"; then
+  ta_pass "unset active_story_id produces an explicit WARNING"
 else
-  ta_fail "unset active_story did not produce the expected WARNING"
+  ta_fail "unset active_story_id did not produce the expected WARNING"
 fi
 
-# --- Scenario: active_story set but absent from the matrix → WARNING ---
-printf 'active_story: e99s99\n' >> "$STATE_FILE"
-output=$(run_critic)
-if echo "$output" | grep -q "\[WARNING\].*e99s99 not found"; then
-  ta_pass "unresolved active_story produces an explicit WARNING"
+# --- Scenario: legacy `active_story:` key is not read (schema is active_story_id) ---
+write_state 'active_story: e00s01
+'
+if run_critic | grep -q "\[WARNING\].*no active_story_id set"; then
+  ta_pass "legacy active_story key is ignored"
 else
-  ta_fail "unresolved active_story did not produce the expected WARNING"
+  ta_fail "legacy active_story key was read instead of active_story_id"
 fi
-sed -i.bak '/^active_story:/d' "$STATE_FILE" && rm -f "${STATE_FILE}.bak"
+
+# --- Scenario: active_story_id set but absent from the matrix → WARNING ---
+write_state 'active_story_id: e99s99
+'
+if run_critic | grep -q "\[WARNING\].*e99s99 not found"; then
+  ta_pass "unresolved active_story_id produces an explicit WARNING"
+else
+  ta_fail "unresolved active_story_id did not produce the expected WARNING"
+fi
 
 # --- Scenario: active story has zero explicit_tag links → BLOCKER, scoped to it ---
-printf 'active_story: e00s01\n' >> "$STATE_FILE"
-write_matrix '[]'
+write_state 'active_story_id: "e00s01"  # quoted, with comment
+'
 output=$(run_critic)
 if echo "$output" | grep -q "\[BLOCKER\] active story e00s01 has zero explicit story-tag links"; then
   ta_pass "active story with zero tags is correctly flagged as BLOCKER"

@@ -17,13 +17,16 @@
 
 set -uo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# PACKAGE_ROOT (physical) is used only for the forge lib and the bundled
+# templates. The project being wired is the consumer's logical cwd — the script
+# is linked into consumers, so its own location is the package, not the project.
+PACKAGE_ROOT="$(cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/lib" && pwd -P)/../.." && pwd)"
 # shellcheck source=lib/detect-forge.sh
-source "$REPO_ROOT/scripts/lib/detect-forge.sh"
+source "$PACKAGE_ROOT/scripts/lib/detect-forge.sh"
 
 EXIT_UNSUPPORTED_FORGE=3
 MODE="${1:---detect}"
-TARGET_DIR="${WIRE_CI_TARGET:-$REPO_ROOT}"
+TARGET_DIR="${WIRE_CI_TARGET:-$PWD}"
 
 detect_stack() {
   local root="$1"
@@ -92,9 +95,6 @@ run_self_test() {
   trap 'rm -rf "$tmp"' EXIT
 
   # An unsupported forge must skip, not emit GitHub Actions config.
-  mkdir -p "$tmp/gitlab-project"
-  echo '{}' > "$tmp/gitlab-project/package.json"
-  echo 'forge: gitlab' > /dev/null
   mkdir -p "$tmp/gitlab-project/specs"
   printf 'forge: gitlab\n' > "$tmp/gitlab-project/specs/forge.yaml"
   local out rc
@@ -125,11 +125,31 @@ run_self_test() {
   local root
   root=$(forge_template_root)
   case "$root" in
-    "$REPO_ROOT"/*) : ;;
+    "$PACKAGE_ROOT"/*) : ;;
     *) echo "FAIL: self-test — default template root escapes the package: $root"; problems=$((problems + 1)) ;;
   esac
   if printf '%s' "$root" | grep -q 'danielvm-git\|~/Developer/.github'; then
     echo "FAIL: self-test — template root still points at a personal repository"; problems=$((problems + 1))
+  fi
+  # The project is the consumer's cwd, not the package: a Cargo consumer whose
+  # scripts/ links to the package must detect rust and get the workflow written
+  # into the consumer. Regression for wire-ci inspecting the package (A-M4, B6).
+  local consumer="$tmp/cargo-consumer" pkg_before pkg_after
+  mkdir -p "$consumer/specs"
+  printf '[package]\nname = "x"\n' > "$consumer/Cargo.toml"
+  printf 'forge: github\n' > "$consumer/specs/forge.yaml"
+  ln -s "$PACKAGE_ROOT/scripts" "$consumer/scripts"
+  pkg_before=$(ls -A "$PACKAGE_ROOT"; cksum "$PACKAGE_ROOT/.github/workflows/test-build-release.yml" 2>&1)
+  out=$(cd "$consumer" && env -u WIRE_CI_TARGET BIGPOWERS_FORGE="" bash scripts/wire-ci.sh --apply 2>&1); rc=$?
+  pkg_after=$(ls -A "$PACKAGE_ROOT"; cksum "$PACKAGE_ROOT/.github/workflows/test-build-release.yml" 2>&1)
+  if [[ "$rc" -ne 0 ]] || ! printf '%s' "$out" | grep -q 'stack=rust'; then
+    echo "FAIL: self-test — cargo consumer not detected as rust (rc=$rc): $out"; problems=$((problems + 1))
+  fi
+  if [[ ! -f "$consumer/.github/workflows/test-build-release.yml" ]]; then
+    echo "FAIL: self-test — workflow not written into the consumer"; problems=$((problems + 1))
+  fi
+  if [[ "$pkg_before" != "$pkg_after" ]]; then
+    echo "FAIL: self-test — --apply from a consumer changed the package root"; problems=$((problems + 1))
   fi
 
   rm -rf "$tmp"

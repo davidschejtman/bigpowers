@@ -17,7 +17,7 @@ Execute tasks from the **active epic** (`specs/epics/eNN-slug/epic.yaml` story `
 
 ### 1. Read the plan
 
-Read `specs/state.yaml` (`active_epic`, `active_story`) and the matching `specs/epics/*/epic.yaml`. Parse `depends-on` in task descriptions for execution waves.
+Read `specs/state.yaml` (`active_epic_id`, `active_story_id`) and the matching `specs/epics/*/epic.yaml`. Parse `depends-on` in task descriptions for execution waves.
 
 > **CONTEXT ISOLATION** — Spawn each skill with a **fresh context window**. Pass decisions only through `specs/state.yaml` `handoff` — never rely on prior chat history.
 

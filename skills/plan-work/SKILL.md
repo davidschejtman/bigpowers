@@ -90,7 +90,9 @@ After writing capsule tasks, suggest `kickoff-branch` (if not already on a featu
 
 ## Verify
 
-→ verify: `test -f scripts/lib/plan-consistency-check.sh && TASKS=$(grep -l '^spec:' specs/epics/*/*-tasks.yaml 2>/dev/null | sort | head -1) && test -n "$TASKS" && bash scripts/lib/plan-consistency-check.sh "$(dirname "$TASKS")" >/dev/null 2>&1`
+→ verify: `E=$(sed -n 's/^active_epic_id: *\([a-z0-9]*\).*/\1/p' specs/state.yaml 2>/dev/null); TASKS=$(find specs/epics -type f -name "${E}*-tasks.yaml" -not -path '*/archive/*' -exec grep -l '^spec:' {} + 2>/dev/null | sort | head -1) && test -n "$TASKS" && bash scripts/lib/plan-consistency-check.sh "$(dirname "$TASKS")" >/dev/null 2>&1`
+
+The verify runs `plan-consistency-check.sh` on the active epic's capsule (`active_epic_id`), or on the first capsule with tasks when no epic is active.
 
 
 

@@ -100,4 +100,8 @@ When the plan touches shared state, async, or multi-threaded code:
 
 
 
+
+## Verify
+
+→ verify: `grep -qE '^#{2,3} Language' specs/tech-architecture/tech-stack.md || ls specs/adr/*.md >/dev/null 2>&1`
 <!-- story: e07s03 -->

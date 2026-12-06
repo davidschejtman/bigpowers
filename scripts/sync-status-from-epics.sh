@@ -12,7 +12,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/python-env.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/skill-common.sh"
 resolve_repo_root
-SPECS="$REPO_ROOT/specs"
+SPECS="${SPECS:-${PWD}/specs}"
 OUT="$SPECS/execution-status.yaml"
 EPICS="$SPECS/epics"
 

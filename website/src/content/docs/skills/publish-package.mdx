@@ -70,5 +70,6 @@ See [REFERENCE.md](REFERENCE.md)
 
 ## Verify
 
-→ verify: `test -f skills/publish-package/SKILL.md && test -f package.json`
-→ verify: `grep -q publish-package SKILL-INDEX.md`
+The verify confirms step 4 for the detected manifest: the manifest's current version is on its registry. Only that registry's tool is needed (`npm` for npm, `cargo` for crates.io, `pip` for PyPI).
+
+→ verify: `if test -f package.json; then V=$(node -p "const p=require('./package.json'); p.name+'@'+p.version") && npm view "$V" version | grep -q .; elif test -f Cargo.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && cargo search "$N" --limit 1 | grep -q "^$N = \"$V\""; elif test -f pyproject.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && python3 -m pip index versions "$N" 2>/dev/null | grep -qF "($V)"; else exit 1; fi`

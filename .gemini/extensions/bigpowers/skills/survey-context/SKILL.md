@@ -56,7 +56,16 @@ If `CLAUDE.md` exists at the project root, read it for project context (stack, c
 
 ### 4. Check VCS state
 
-Read `state.yaml` `vcs.kind` (or resolve `auto`). Use native identity:
+Detect the VCS and record it in `state.yaml` `vcs.kind` (`git` | `jj`). Other skills (kickoff-branch, commit-message, release-branch) read this key; survey-context is its writer. A `.jj/` directory means Jujutsu (also when colocated with Git); otherwise `.git` means Git.
+
+```bash
+if [ -d .jj ]; then KIND=jj; elif git rev-parse --git-dir >/dev/null 2>&1; then KIND=git; else KIND=; fi
+[ -n "$KIND" ] && bash scripts/bp-yaml-set.sh specs/state.yaml vcs.kind "$KIND"
+```
+
+→ verify: `grep -A3 '^vcs:' specs/state.yaml | grep -Eq '^  kind: (git|jj)$'`
+
+Then read the native identity:
 
 ```bash
 # Git
@@ -90,9 +99,8 @@ Prefer `specs/state.yaml` `active_flow` and `handoff.next_skill` when present.
 
 Based on the phase and state, recommend the most useful next step:
 
-- **If in Plan/Bug phase and on `main`**: Suggest `kickoff-branch` next.
-- **If in Initiate phase**: Suggest `develop-tdd` or `execute-plan` or `ship-epic`.
-- **If in Execute phase**: Suggest `ship-epic` (resume) or `develop-tdd` for `active_story_id`.
+- **If in Initiate phase**: Suggest `develop-tdd` or `execute-plan` or `build-epic`.
+- **If in Execute phase**: Suggest `build-epic` (resume) or `develop-tdd` for `active_story_id`.
 - **If in Verify phase**: Suggest `verify-work` (UAT) or `run-evals`.
 
 Example:
@@ -102,7 +110,7 @@ Active branch: feat/e02-verify (state.yaml matches)
 release-plan.yaml: v3.0.0, 10 epics
 active_epic_id: e02
 
-Suggested next: ship-epic (resume e02s01 at develop-tdd)
+Suggested next: build-epic (resume e02s01 at develop-tdd)
 ```
 
 Be specific — name the exact skill and why. If multiple options exist, list them in priority order.

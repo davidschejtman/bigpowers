@@ -5,13 +5,23 @@ description: "Plan a large effort as a shared map of decision tickets on an issu
 
 # Find Way
 
-## Concept
+## Tooling
 
-A large effort arrives — too big for one session, wrapped in fog. **Find-way** charts the way as a **shared map** on the repo's issue tracker, then works **decision tickets** — questions whose resolution is a decision, not build slices — one at a time until the route is clear.
+This skill is model-invocable and does not assume an unavailable issue-tracker
+tool. Use the first available adapter:
 
-**Plan, don't do.** Each ticket resolves a decision. The map is done when the way is clear — nothing left to decide before someone executes.
+1. **GitHub CLI** — when `gh auth status` succeeds, use `gh issue` for the map
+   and tickets, labels, comments, assignment, dependencies, and closing.
+2. **Repository fallback** — otherwise store the map at
+   `specs/wayfinder/MAP.md` and each ticket at
+   `specs/wayfinder/tickets/<slug>.md`. Use frontmatter fields `title`,
+   `status` (`open` or `closed`), `type`, `blocked_by`, and `assignee`; record
+   resolutions in the ticket and link ticket filenames from the map.
 
-**Refer by name.** Every map and ticket is an issue with a title. Always use the name, never bare ids or numbers.
+Never invoke a "Skill tool" or other adapter that the host does not expose.
+
+> **HARD GATE** — Do not resolve or close a decision ticket until its decision
+> is recorded in the ticket and linked from the map.
 
 ## The Map
 
@@ -95,6 +105,10 @@ If an existing ticket sits past the destination, close it and note in Out of sco
 ## Detailed Reference
 
 See [REFERENCE.md](REFERENCE.md) for ticket anatomy, resolution protocol, and examples.
+
+## Verify
+
+→ verify: `grep -q '^## Destination' specs/wayfinder/MAP.md || gh issue list --label wayfinder:map --state all --limit 1 --json number --jq '.[0].number' | grep -q .`
 
 ---
 

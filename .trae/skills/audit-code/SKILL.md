@@ -134,7 +134,7 @@ In `--gate` mode, print one summary line per checklist section (`PASS Supply Cha
 
 ## Verify
 
-→ verify: `test -f CONVENTIONS.md && test -d skills/enforce-first && test -d skills/request-review`
+→ verify: `ls specs/verifications/AUDIT-*.md >/dev/null`
 
 ## Handoff
 

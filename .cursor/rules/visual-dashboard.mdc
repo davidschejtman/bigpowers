@@ -11,10 +11,10 @@ Browser-based visual companion for bigpowers. Visualizes architecture, plans, an
 
 ## HTTP cockpit (YAML SoT)
 
-Start the server:
-
+Start the server from any project directory:
 ```bash
-bash visual-dashboard/scripts/start-server.sh
+PACKAGE_ROOT="$(cd scripts/lib && pwd -P)/../.."
+bash "$PACKAGE_ROOT/skills/visual-dashboard/scripts/start-server.sh"
 ```
 
 Endpoints:
@@ -30,8 +30,7 @@ Example:
 ```bash
 curl -s "http://127.0.0.1:PORT/api/status?projectDir=$PWD" | jq .release.version
 ```
-
-Implementation: `visual-dashboard/scripts/read-specs-status.cjs` + `server.cjs`.
+Implementation: `skills/visual-dashboard/scripts/read-specs-status.cjs` + `server.cjs` under the package root.
 
 ## Opencode Progress Panel
 
@@ -47,3 +46,7 @@ Required YAML keys:
 ## Agent screens (optional)
 
 Push HTML to the dashboard session dir for rich diagrams. See `start-server.sh` for `CONTENT_DIR`.
+
+## Verify
+
+→ verify: `test -f specs/state.yaml && test -f specs/release-plan.yaml`

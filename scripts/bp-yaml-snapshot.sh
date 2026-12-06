@@ -2,6 +2,7 @@
 # bp-yaml-snapshot.sh — freeze release-plan + requirements into snapshots/
 # Usage: bp-yaml-snapshot.sh [version]  (default: read from release-plan.yaml)
 set -euo pipefail
+REPO_ROOT="${REPO_ROOT:-${PWD}}"
 SPECS="$REPO_ROOT/specs"
 VER="${1:-}"
 

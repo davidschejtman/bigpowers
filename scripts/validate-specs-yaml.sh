@@ -10,11 +10,10 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/python-env.sh"
 
-# Resolve REPO_ROOT from script location
+# Scripts are linked into consumers, so the default target is the consumer's
+# logical cwd, not the package that owns this script.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-SPECS="${1:-$REPO_ROOT/specs}"
+SPECS="${1:-${PWD}/specs}"
 
 err=0
 
@@ -73,10 +72,25 @@ sys.exit(0 if ($py_check) else 1)
 }
 
 need_key "$SPECS/state.yaml" "'active_flow' in d and (d.get('active_flow') is None or isinstance(d.get('active_flow'), str))" 'missing or invalid active_flow'
-need_key "$SPECS/release-plan.yaml" "isinstance(d.get('release'), dict)" 'missing release block'
-need_key "$SPECS/release-plan.yaml" "isinstance(d.get('release'), dict) and 'version' in d['release']" 'missing release.version'
-need_key "$SPECS/release-plan.yaml" "isinstance(d.get('epics'), list) and len(d['epics']) > 0" 'missing epics list'
-need_key "$SPECS/execution-status.yaml" "isinstance(d.get('development_status'), dict)" 'missing development_status'
+
+# release-plan.yaml / execution-status.yaml do not exist until plan-release
+# runs. A project in the planning flow, or one that only fixes bugs (fix_bug
+# never creates a release plan), may lack them. Once present, or once the flow
+# is build_epic, they are fully checked.
+plan_optional=0
+[[ -f "$SPECS/state.yaml" ]] && $PYTHON -c "
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1])) or {}
+sys.exit(0 if d.get('active_flow') in (None, 'planning', 'fix_bug') else 1)
+" "$SPECS/state.yaml" 2>/dev/null && plan_optional=1
+plan_key() {
+  if [[ "$plan_optional" -eq 1 && ! -f "$1" ]]; then return; fi
+  need_key "$@"
+}
+plan_key "$SPECS/release-plan.yaml" "isinstance(d.get('release'), dict)" 'missing release block'
+plan_key "$SPECS/release-plan.yaml" "isinstance(d.get('release'), dict) and 'version' in d['release']" 'missing release.version'
+plan_key "$SPECS/release-plan.yaml" "isinstance(d.get('epics'), list) and len(d['epics']) > 0" 'missing epics list'
+plan_key "$SPECS/execution-status.yaml" "isinstance(d.get('development_status'), dict)" 'missing development_status'
 
 # ── Phase 3: every epic's `file` reference must exist, read from the parsed object ──
 if [[ -f "$SPECS/release-plan.yaml" ]]; then

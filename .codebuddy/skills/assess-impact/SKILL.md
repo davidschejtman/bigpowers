@@ -24,11 +24,11 @@ Name the symbol, module, or file being changed. If the user hasn't specified, as
 ### 2. Find dependents
 
 ```
-grep -rn "[symbol-name]" . --include="*.ts" | grep -v node_modules
+grep -RInI --exclude-dir=node_modules --exclude-dir=.git "[symbol-name]" .
 git log --oneline -10 -- [file-path]
 ```
 
-→ verify: `test -f specs/IMPACT_LATEST.md || test -d specs/bugs`
+→ verify: `grep -qE '^## .*Dependents' specs/IMPACT_LATEST.md`
 
 ### 3. Map to release plan stories
 
@@ -44,7 +44,7 @@ Find tests that exercise the target:
 grep -rn "[symbol-name]" . --include="*.test.*" --include="*.spec.*"
 ```
 
-→ verify: `test -d specs/epics || test -d skills`
+→ verify: `grep -qE '^## .*Test Coverage' specs/IMPACT_LATEST.md`
 
 ### 5. Classify risk
 

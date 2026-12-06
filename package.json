@@ -68,6 +68,9 @@
     "unified": "^11.0.5",
     "zod": "^4.6.7"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
   "devDependencies": {
     "@ctxo/lang-typescript": "^0.11.0",
     "@semantic-release/changelog": "^6.0.3",

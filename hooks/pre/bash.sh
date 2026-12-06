@@ -15,7 +15,6 @@ COMMAND=$(echo "$INPUT" | jq -r '.command // .tool_input.command // empty' 2>/de
 LEGACY_DANGEROUS=(
   "git reset --hard"
   "git clean -f"
-  "git branch -D"
   "push --force"
   "push -f"
 )

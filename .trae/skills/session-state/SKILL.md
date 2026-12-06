@@ -70,7 +70,7 @@ Whenever a significant decision is made or a milestone is reached:
 - [ ] Patch via `bash scripts/bp-yaml-set.sh specs/state.yaml git.hash <hash>` (or edit directly).
 - [ ] Patch `handoff` and `learned_preferences` / `workspace_facts` in `CLAUDE.md` fenced block when durable user preferences or repo facts crystallize (e45s23).
 - [ ] Update `handoff.open_decisions` with rationale.
-- [ ] Update `epic_cycle` when advancing `ship-epic` steps.
+- [ ] Update `epic_cycle.current_step` (numeric, 0-8) when advancing `build-epic` steps.
 - [ ] Record open questions under `handoff.open_decisions` or an ADR.
 
 → verify: `bash scripts/validate-specs-yaml.sh`
@@ -112,6 +112,7 @@ After archiving, reset `handoff.open_decisions` to an empty list.
 
 ```yaml
 active_flow: build_epic       # planning | build_epic | fix_bug
+workflow_mode: team-pr        # team-pr (default when missing) | solo-git
 active_epic_id: e02
 active_story_id: e02s01       # required when epic mode: folder
 active_bug_id: null           # BUG-2026-06-01T143022 when fix_bug
@@ -119,13 +120,13 @@ release:
   target_version: null         # NOT tracked manually — semantic-release decides at merge
   last_tag: v2.28.0            # mirror of `gh release view`, reference only
   last_publish: null
+project_cycle: {current_phase: 4, completed_phases: [1, 2, 3]}  # numeric 1-6; 4 = BUILD
 epic_cycle:
-  current_step: develop-tdd
+  current_step: 4              # numeric 0-8; 4 = develop-tdd
   next_skill: develop-tdd
-  completed_steps: [kickoff-branch]
-bug_cycle:
-  current_step: null
-  completed_steps: []
+  completed_steps: "0,1,2,3"   # comma-separated string (see Completed steps above)
+bug_cycle: {current_step: null, completed_steps: []}
+vcs: {kind: git}              # git | jj — written by survey-context
 git:
   branch: feat/e02-verify
   hash: abc1234

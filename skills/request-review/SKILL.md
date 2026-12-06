@@ -125,4 +125,4 @@ Report to user: "Review round [N/3]. Reviewer A: [score], Reviewer B: [score]. A
 
 ## Verify
 
-→ verify: `test -f scripts/lib/parallel-review-worktrees.sh && test -f skills/request-review/SKILL.md`
+→ verify: # conversational — both reviewer reports collected and scored, AND-gate result reported to the user; no file artifact to assert

@@ -55,14 +55,14 @@ Transform:
 
 ---
 
-### `.planning/phases/XX-name/XX-CONTEXT.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/`
+### `.planning/phases/XX-name/XX-CONTEXT.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/`
 
 GSD CONTEXT.md has 6 sections: domain, decisions, canonical_refs, code_context, specifics, deferred.
 
 Transform:
-- `domain` → `plans/TECH_STACK_LATEST.md` Domain section
+- `domain` → `tech-stack.md` Domain section
 - `decisions` → scan each: if hard-to-reverse + surprising → `specs/adr/NNNN-{slug}.md`; if lightweight → `specs/DECISION-LOG_LATEST.md`
-- `canonical_refs` → Reference links in TECH_STACK
+- `canonical_refs` → Reference links in tech-stack
 - `code_context` → Architecture section
 - `deferred` → `SCOPE_LATEST.yaml` `out_of_scope` (with "(deferred from GSD)" note)
 

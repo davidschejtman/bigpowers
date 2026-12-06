@@ -17,7 +17,7 @@ Rule table (keep in sync with the TS port):
 
   reset     block when any argument is --hard
   clean     block when any short flag carries `f` (-f, -fd, -fdx) or --force
-  branch    block on -D, or on --delete together with --force/-f
+  branch    allowed, including -D (squash-landed branches never count as merged)
   checkout  block on -f/--force, or on a `.` pathspec (with or without --)
   restore   block on --worktree, or on a `.` pathspec
   push      block on -f/--force/+refspec, unless --force-with-lease is given
@@ -120,10 +120,6 @@ def classify_git(sub: str, args: list[str]) -> str | None:
         return "git reset --hard discards uncommitted work"
     if sub == "clean" and (_short_flag_has(args, "f") or "--force" in args):
         return "git clean -f deletes untracked files"
-    if sub == "branch":
-        forced = "-D" in args or ("--delete" in args and ("--force" in args or _short_flag_has(args, "f")))
-        if forced:
-            return "git branch -D deletes an unmerged branch"
     if sub == "checkout":
         if "-f" in args or "--force" in args:
             return "git checkout -f discards local changes"

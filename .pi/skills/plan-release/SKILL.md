@@ -125,7 +125,7 @@ tasks:
 
 > **HARD GATE** — Every task MUST have a runnable `verify:` command. No `verify:` = not a task.
 
-→ verify: `bash scripts/validate-specs-yaml.sh`
+→ verify: `test -f specs/release-plan.yaml && grep -q '^epics:' specs/release-plan.yaml && test -d specs/epics`
 ### 7b. Generate bug registry summary
 
 Read `specs/bugs/registry.yaml` and add a `bugs:` section to `release-plan.yaml` with totals by status (`fixed`, `deferred`, `wontfix`, `open`): `bugs: { total: N, fixed: N, deferred: N, wontfix: N, registry: specs/bugs/registry.yaml }`.

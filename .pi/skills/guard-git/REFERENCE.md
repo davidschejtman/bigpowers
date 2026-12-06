@@ -16,13 +16,13 @@
 
 ## Secret patterns (audit + pre-commit)
 
-Agents must not commit files containing:
+Agents must not commit files containing these tokens. The hook checks only the added lines of the staged diff (plus the working tree for `commit -a`) and the commit message, with anchored patterns, so names like `task-list` or `risk-register` never match:
 
-- `sk-` (OpenAI API keys)
-- `ghp_` / `gho_` (GitHub tokens)
-- `AKIA` (AWS access key id)
-- `xoxb-` (Slack bot tokens)
-- `-----BEGIN` private keys
+- `sk-` + 20 or more key characters (OpenAI API keys)
+- `ghp_` / `gho_` + 36 characters (GitHub tokens)
+- `AKIA` + 16 uppercase/digits (AWS access key id)
+- `xoxb-` + 10 or more characters (Slack bot tokens)
+- `-----BEGIN … PRIVATE KEY-----` blocks
 
 Use `audit-code` supply-chain checklist before commit. Consider `git-secrets` or custom pre-commit hook in target projects.
 
@@ -129,7 +129,6 @@ Add **Deny list** entries in **Antigravity → Settings → Terminal**:
 - `git push origin master`
 - `git reset --hard`
 - `git clean`
-- `git branch -D`
 - `git checkout .`
 - `git restore .`
 

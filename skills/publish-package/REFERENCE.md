@@ -5,21 +5,22 @@
 | Lines | Section |
 |-------|---------|
 | 1 | Title |
-| 3–23 | Navigation |
-| 24–35 | Options |
-| 36–37 | Examples |
-| 38–51 | Publish an npm package |
-| 52–59 | Publish a Rust crate |
-| 60–69 | Missing token scenario |
-| 70–80 | Integration with release-branch |
-| 81–121 | Reference block 1 |
-| 122–143 | Reference block 2 |
-| 144–162 | Reference block 3 |
-| 163–180 | Reference block 4 |
-| 181–195 | Reference block 5 |
-| 196–230 | Reference block 6 |
-| 231–248 | Reference block 7 |
-| 249–260 | Reference block 8 |
+| 3–24 | Navigation |
+| 25–36 | Options |
+| 37–38 | Examples |
+| 39–52 | Publish an npm package |
+| 53–60 | Publish a Rust crate |
+| 61–70 | Missing token scenario |
+| 71–81 | Integration with release-branch |
+| 82–126 | Reference block 1 |
+| 127–148 | Reference block 2 |
+| 149–167 | Reference block 3 |
+| 168–177 | Dry-run commands |
+| 178–195 | Reference block 4 — publish |
+| 196–210 | Reference block 5 |
+| 211–245 | Reference block 6 |
+| 246–263 | Reference block 7 |
+| 264–275 | Reference block 8 |
 
 ## Options
 
@@ -81,18 +82,22 @@ When wired into `release-branch`, add a step after git push:
 ## Reference block 1
 
 ```bash
-# Check auth token exists
-if [ -z "${NPM_TOKEN:-}" ]; then
-  if [ ! -f ~/.npmrc ] || ! grep -q "_authToken" ~/.npmrc; then
-    echo "FAIL: NPM_TOKEN not set. Set via: export NPM_TOKEN=<token> or add //registry.npmjs.org/:_authToken=<token> to .npmrc"
-    exit 1
-  fi
+# Check auth token exists and prepare an isolated npm config when supplied.
+# The config file holds the token: create it owner-only (0600) with an unpredictable name.
+if [ -n "${NPM_TOKEN:-}" ]; then
+  NPM_CONFIG_USERCONFIG=$(umask 077; mktemp "${TMPDIR:-/tmp}/bigpowers-npmrc.XXXXXX") || exit 1
+  export NPM_CONFIG_USERCONFIG
+  printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$NPM_CONFIG_USERCONFIG"
+  trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+elif [ ! -f ~/.npmrc ] || ! grep -q "_authToken" ~/.npmrc; then
+  echo "FAIL: NPM_TOKEN not set. Set via: export NPM_TOKEN=<token> or add //registry.npmjs.org/:_authToken=<token> to .npmrc"
+  exit 1
 fi
 
 # Check version not already published
 PACKAGE_NAME=$(node -p "require('./package.json').name")
 CURRENT_VER=$(node -p "require('./package.json').version")
-if npm view "$PACKAGE_NAME@$CURRENT_VER" version 2>/dev/null; then
+if npm view "$PACKAGE_NAME@$CURRENT_VER" version >/dev/null 2>&1; then
   echo "FAIL: Version $CURRENT_VER already published for $PACKAGE_NAME. Bump version first."
   exit 1
 fi
@@ -160,10 +165,20 @@ fi
 
 ---
 
-## Reference block 4
+## Dry-run commands
 
 ```bash
-# npm
+# These commands are local and never upload.
+npm publish --access public --dry-run
+cargo package --list
+python -m twine check dist/*
+brew audit --formula Formula/<name>.rb
+```
+
+## Reference block 4 — publish
+
+```bash
+# npm uses NPM_CONFIG_USERCONFIG prepared by the prerequisite block.
 npm publish --access public
 
 # crates.io
@@ -255,6 +270,6 @@ npm publish --access public --dry-run
 # crates.io dry-run (cargo does not have a publish dry-run; use --dry-run flag for validation only)
 cargo package --list 2>/dev/null
 
-# PyPI dry-run
-python -m twine upload --repository testpypi dist/*  # test.pypi.org
+# PyPI dry-run (validates metadata locally; uploads nothing)
+python -m twine check dist/*
 ```

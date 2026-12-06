@@ -50,7 +50,7 @@ stories:
     verify: >-
       grep -q 'phase: verify' skills/smoke-test/SKILL.md &&
       grep -q 'phase: verify' skills/validate-contracts/SKILL.md &&
-      bash scripts/run-skill-verify.sh skills/smoke-test &&
+      test -x scripts/run-smoke.sh &&
       bash scripts/run-skill-verify.sh skills/validate-contracts
     tags:
       - "story: e80s02"

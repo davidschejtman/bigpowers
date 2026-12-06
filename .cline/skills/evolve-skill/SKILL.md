@@ -25,14 +25,14 @@ description: "Benchmark-gated skill evolution — consume bigpowers-benchmark re
 5. **Edit** via `craft-skill` / direct SKILL.md edit; run `bash scripts/sync-skills.sh`.
 
 6. **Re-run benchmark** — `run-benchmark <skill>`. Compare new `pass_at_k` against baseline.
-   - **IMPROVED or STABLE** → advance to step 6.
+   - **IMPROVED or STABLE** → advance to step 7.
    - **REGRESSION** (`new pass_at_k < baseline`) → revert the change and loop back to step 3.
 
 7. **Record decision** — Write `specs/adr/NNNN-evolve-<skill>.md` with before/after `pass_at_k` scores. Update `session-state`.
 
 ## Verify
 
-→ verify: `test -d specs/benchmarks && test -f skills/run-benchmark/SKILL.md`
+→ verify: `grep -q pass_at_k specs/adr/*-evolve-*.md`
 
 See [REFERENCE.md](REFERENCE.md) for ADR template.
 

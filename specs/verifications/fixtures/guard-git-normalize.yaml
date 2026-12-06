@@ -58,11 +58,11 @@ cases:
     verdict: block
     why: any clean -f* destroys untracked work
   - command: git branch -D feature/x
-    verdict: block
-    why: literal baseline for forced delete
+    verdict: allow
+    why: forced branch delete is allowed by user decision (squash-landed branches are never "merged")
   - command: git -C /tmp/repo branch --delete --force feature/x
-    verdict: block
-    why: long-form forced delete behind a global flag
+    verdict: allow
+    why: long-form forced delete behind a global flag, same decision
 
   # --- push: force forms and flag position ----------------------------------
   - command: git push --force origin main

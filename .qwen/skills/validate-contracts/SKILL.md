@@ -46,17 +46,22 @@ Create a YAML file in `specs/contracts/` following the schema for the mode.
 bash scripts/validate-contracts.sh specs/contracts/<contract>.yaml
 ```
 
-The runner auto-detects key-set contracts (`sources:` block). Schema and shape modes are documented in REFERENCE.md for consumer projects.
+The runner auto-detects the mode from the contract's top-level key (`--shape` forces shape mode):
+
+- `sources:` → key-set: every reference key must exist in the target.
+- `schema:` → schema: the JSON Schema is checked first (`jsonschema` when installed, a built-in subset otherwise), then the data named by `file:` or `endpoint:` is validated. A relative `endpoint:` is joined to `$CONTRACTS_BASE_URL`; an unreachable endpoint is a FAIL. A contract with no data prints `SKIP: schema syntax only`, never PASS.
+- `fields:` → shape: every row of the JSON in `file:` is type-checked (`string`, `number`, `integer`, `boolean`, `object`, `array`); fields with `required: false` may be absent or null.
 
 ### 3. Read the report
 
 ```
 PASS: key-set contract
 # or
-FAIL: key-set — N keys in reference missing from target
+FAIL: key-set — N keys in reference missing from target: [...]
+SKIP: schema syntax only — no data validated (add file: or endpoint:)
 ```
 
-JSON Lines output for CI is planned for schema/shape modes; key-set failures exit non-zero.
+Exit codes: 0 PASS/SKIP, 1 FAIL, 2 usage or unsupported contract.
 
 ### 4. Fix divergence
 
@@ -74,9 +79,7 @@ bash scripts/validate-contracts.sh specs/contracts/<contract>.yaml
 
 Part of **★ VERIFY ★**: `verify-work` → `validate-contracts` → `smoke-test` → `run-evals` → `audit-code`
 
-## Verify
-
-→ verify: `test -x scripts/validate-contracts.sh && bash scripts/validate-contracts.sh --self-test && grep -q 'validate-contracts.sh' skills/validate-contracts/SKILL.md && echo OK`
+→ verify: `test -x scripts/validate-contracts.sh && bash scripts/validate-contracts.sh --self-test`
 
 ---
 

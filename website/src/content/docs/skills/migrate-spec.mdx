@@ -57,8 +57,6 @@ List every artifact found matching the detected framework. Present the list to t
 
 See [REFERENCE.md](REFERENCE.md) — `Detected: GSD...`
 
-→ verify: `test -d specs && test -w specs`
-
 ### Step 3 — Transform (one artifact at a time, show diffs)
 
 Apply the mapping from [REFERENCE.md](./REFERENCE.md) and [REFERENCE-GSD.md](./REFERENCE-GSD.md). For each target file:
@@ -92,14 +90,12 @@ See [REFERENCE.md](REFERENCE.md) — `trace:...`
 See [REFERENCE.md — REQUIREMENTS_TRACE.yaml format](./REFERENCE.md#requirements_traceyaml-format) for the complete schema.
 
 > **HARD GATE** — Never overwrite an existing `specs/` file without explicit user confirmation. Merge into it if it exists; don't clobber.
->
-> → verify: `git rev-parse --git-dir >/dev/null 2>&1 && test -d specs`
 
 → verify: `test -d specs && [ "$(ls specs/*.md specs/*.yaml 2>/dev/null | wc -l | tr -d " ")" -gt 0 ]`
 
 ### Step 4 — Generate state.yaml
 
-Always regenerate `specs/state.yaml` from scratch in bigpowers YAML format (see REFERENCE.md for template). The **handoff block is mandatory** and must include all four fields:
+If `specs/state.yaml` already exists, ask the user: "state.yaml exists. [overwrite / merge / skip]". Never replace it without explicit confirmation. On `merge`, preserve existing fields and update only migration-owned values; on `skip`, leave it unchanged. If it does not exist, create it in bigpowers YAML format (see REFERENCE.md for the template). The **handoff block is mandatory** and must include all four fields:
 
 See [REFERENCE.md](REFERENCE.md) — `active_flow: null...`
 

@@ -8,8 +8,8 @@
 | 3–68 | Navigation |
 | 69–70 | spec-kit → bigpowers Mapping |
 | 71–84 | Artifact Locations |
-| 85–94 | `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/TECH_STACK_LATEST.md` |
-| 95–105 | `plan.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/release-plan.yaml` + `specs/epics/` |
+| 85–94 | `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/tech-stack.md` |
+| 95–105 | `plan.md` → `specs/tech-architecture/tech-stack.md` + `specs/release-plan.yaml` + `specs/epics/` |
 | 106–114 | `tasks.md` → `specs/epics/` (via slice-tasks) |
 | 115–120 | `.specify/` state |
 | 121–122 | BMAD → bigpowers Mapping |
@@ -17,7 +17,7 @@
 | 142–148 | `product-brief.md` / `prfaq-{project}.md` → `specs/product/VISION_LATEST.yaml` |
 | 149–160 | `prd.md` → `specs/product/SCOPE_LATEST.yaml` + `GLOSSARY_LATEST.yaml` |
 | 161–167 | `addendum.md` + `decision-log.md` → `specs/adr/` + `specs/DECISION-LOG_LATEST.md` |
-| 168–174 | `architecture.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/` |
+| 168–174 | `architecture.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/` |
 | 175–178 | `epic-*.md` → `specs/release-plan.yaml` + `specs/epics/eNN-*.yaml` |
 | 179–182 | `story-*.md` → `specs/epics/` stories |
 | 183–188 | `project-context.md` → `CLAUDE.md` |
@@ -38,25 +38,25 @@
 | 279–285 | Next Steps |
 | 286–306 | in_scope format with ID tracking |
 | 307–341 | REQUIREMENTS_TRACE.yaml format |
-| 342–397 | `specs/state.yaml` template format |
-| 398–416 | Reference block 1 |
-| 417–432 | Reference block 2 |
-| 433–451 | Reference block 3 |
-| 452–474 | Reference block 4 |
-| 475–482 | Reference block 5 |
-| 483–484 | Findings |
-| 485–489 | High Priority |
-| 490–495 | Information |
-| 496–509 | Reference block 6 |
-| 510–542 | Step 7 — Post-migration: Optional two-pass spec writing gate |
-| 543–574 | Step 8 — Post-migration: Optional methodology doc template |
-| 575–600 | Artifact Mapping Summary |
-| 601–610 | Rules |
-| 611–621 | Step 5 — Surface learnings (optional) |
-| 622–644 | Step 6 — Adversarial review (optional) |
-| 645–646 | Findings |
-| 647–651 | High Priority |
-| 652–660 | Information |
+| 342–398 | `specs/state.yaml` template format |
+| 399–417 | Reference block 1 |
+| 418–433 | Reference block 2 |
+| 434–452 | Reference block 3 |
+| 453–475 | Reference block 4 |
+| 476–483 | Reference block 5 |
+| 484–485 | Findings |
+| 486–490 | High Priority |
+| 491–496 | Information |
+| 497–510 | Reference block 6 |
+| 511–543 | Step 7 — Post-migration: Optional two-pass spec writing gate |
+| 544–575 | Step 8 — Post-migration: Optional methodology doc template |
+| 576–601 | Artifact Mapping Summary |
+| 602–611 | Rules |
+| 612–622 | Step 5 — Surface learnings (optional) |
+| 623–645 | Step 6 — Adversarial review (optional) |
+| 646–647 | Findings |
+| 648–652 | High Priority |
+| 653–661 | Information |
 
 # migrate-spec Reference — spec-kit, BMAD, Learnings
 
@@ -82,7 +82,7 @@ project-root/
         └── log.jsonl
 ```
 
-### `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/TECH_STACK_LATEST.md`
+### `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/tech-stack.md`
 
 spec-kit `spec.md` focuses on: who uses it, user journeys, success criteria, what's in/out of scope.
 
@@ -92,12 +92,12 @@ Transform:
 - Domain terms / glossary → `requirements/GLOSSARY_LATEST.yaml`
 - Problem statement / vision → `requirements/VISION_LATEST.yaml`
 
-### `plan.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/release-plan.yaml` + `specs/epics/`
+### `plan.md` → `specs/tech-architecture/tech-stack.md` + `specs/release-plan.yaml` + `specs/epics/`
 
 spec-kit `plan.md` covers: technology stack, architectural patterns, implementation constraints.
 
 Transform:
-- Technology decisions → `plans/TECH_STACK_LATEST.md` Technology section
+- Technology decisions → `tech-stack.md` Technology section
 - Architecture patterns → Architecture section
 - Hard decisions with trade-offs → `specs/adr/NNNN-{slug}.md`
 - Phased approach / milestones → `release-plan.yaml` epic entries
@@ -165,12 +165,12 @@ Transform:
 - Lightweight decisions → `specs/DECISION-LOG_LATEST.md` (date | decision | rationale)
 - `addendum.md` change signals → note in `SCOPE_LATEST.yaml` metadata
 
-### `architecture.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/`
+### `architecture.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/`
 
 Transform:
 - ADR sections → individual `specs/adr/NNNN-{slug}.md` files
-- System overview / data models → TECH_STACK Architecture section
-- API contracts → keep at `docs/api.md` or similar; link from TECH_STACK
+- System overview / data models → tech-stack Architecture section
+- API contracts → keep at `docs/api.md` or similar; link from tech-stack
 
 ### `epic-*.md` → `specs/release-plan.yaml` + `specs/epics/eNN-*.yaml`
 
@@ -347,6 +347,7 @@ Generated during Step 4 of migration. Regenerate from scratch in bigpowers YAML 
 active_flow: null
 active_epic_id: null
 active_story_id: null
+active_bug_id: null
 completed_epic: false
 
 epic_cycle:
@@ -383,7 +384,7 @@ handoff:
   required_reading:
     - specs/product/VISION_LATEST.yaml
     - specs/product/SCOPE_LATEST.yaml
-    - specs/tech-architecture/TECH_STACK_LATEST.md
+    - specs/tech-architecture/tech-stack.md
     - specs/release-plan.yaml
   next_skill: survey-context
 
@@ -465,7 +466,7 @@ handoff:
   required_reading:
     - specs/product/VISION_LATEST.yaml
     - specs/product/SCOPE_LATEST.yaml
-    - specs/tech-architecture/TECH_STACK_LATEST.md
+    - specs/tech-architecture/tech-stack.md
     - specs/release-plan.yaml
   next_skill: survey-context
 ```

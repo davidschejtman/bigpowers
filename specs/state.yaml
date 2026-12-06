@@ -1,18 +1,30 @@
 active_flow: fix_bug
 active_epic: null
 active_story: null
-bug_id: BUG-2026-11-26-agy-plugin-install
+active_epic_id: null
+active_story_id: null
+bug_id: BUG-2026-12-06-guard-git-policy-bypasses
 bigpowers_version: 2.96.4
+project_cycle:
+  current_phase: 5
+  completed_phases:
+  - 1
+  - 2
+  - 3
+  - 4
 bug_cycle:
-  current_step: 4
+  current_step: 5
   completed_steps:
   - 1
   - 2
   - 3
+  - 4
 handoff:
-  next_skill: validate-fix
-  context: 'BUG-2026-11-26-agy-plugin-install: Antigravity global installer targets ~/.gemini/config/plugins/bigpowers
-    as a native plugin with plugin.json. Golden suite 65/65 passed.'
+  last_step_completed: 'Opened fork-only PR davidschejtman/bigpowers#1 (fix/consumer-project-defects -> main
+    @ 1ce7cfad). No upstream PR, per user. Fork has no CI checks.'
+  next_skill: release-branch
+  context: 'Next: merge davidschejtman/bigpowers#1 on the fork (gh pr merge 1 --repo davidschejtman/bigpowers
+    --squash), then pi update --extensions. Preflight green @ d2a1261c with .venv on PATH.'
   epic: null
 epic_cycle: null
 decisions:
@@ -68,6 +80,28 @@ decisions:
     so dormant); the guard turns it into a clear FAIL.
 - gate: preflight-green-e83
   reason: 'After the fix: compliance GATE PASS 98%, golden gates 62/62, trace-stories strict exit 0.'
+- gate: preflight-red-consumer-defects
+  reason: 'Golden 61/67 on fix/consumer-project-defects @ 4b4d885f. Env-only (pass with .venv first on
+    PATH / outside omp shell): g06-migrate-version, security-migration, tombstone-mechanism (bare python3
+    lacks PyYAML), verify-distribution + e89s03 (omp harness `resolve` shadows the script function). Real:
+    prod-dependency-audit (cross-spawn 7.0.6 critical via @modelcontextprotocol/sdk), story-verify e80s02
+    (9fa31a4f made smoke-test verify require a smoke log absent in this repo).'
+- gate: preflight-rerun-2026-12-06
+  reason: 'After 68c18e7a/ba505d69/01dcdffe: compliance 0, trace 0; golden 62/67 under env -i, the 4 non-story
+    failures pass in a normal shell. story-verify still red: e89s03 (omp `resolve` shadow) and e90s01/e92s01
+    (this machine has both pi package and ~/.pi/agent/skills symlink channels: real local conflict, user
+    decision). verify-work blocked.'
+- gate: guard-git-bypass-fix
+  reason: Security review found 3 MEDIUM + 1 LOW guard-git bypasses (no HIGH). Fixed via fix-bug with
+    14 RED-then-GREEN cases; unresolvable `cd` targets still allowed to avoid false blocks.
+- gate: fork-global-install
+  reason: 'User chose fork over upstream PR. pi, omp and Claude Code all load the fork clone (update with
+    `pi update --extensions`, then recreate its .venv). Claude hooks had pointed at the removed npm copy
+    and were repointed. Upstream release (PR/land) deferred; audit range stale after the state commit.'
+- gate: preflight-green-2026-12-06
+  reason: 'After guard-git fix @ d2a1261c: compliance 0, trace --strict 0, golden gates exit 0 with .venv
+    first on PATH. Plain omp shell: 63/67 + 11 e58 story-verify FAILs, all bare python3 without PyYAML
+    (env-only). 27 dirty files are generated specs churn, left unstaged.'
 metrics:
   story_start: null
   story_end: null
@@ -78,14 +112,14 @@ metrics:
       avg_seconds: 0
       _start: '2026-07-26T19:03:50Z'
     verify-work:
-      calls: 2
-      total_seconds: 1083.0
-      avg_seconds: 541.5
+      calls: 3
+      total_seconds: 5579.0
+      avg_seconds: 1859.6666666666667
     release-branch:
       calls: 0
       total_seconds: 0
       avg_seconds: 0
-      _start: '2026-08-07T11:24:34Z'
+      _start: '2026-12-06T21:59:01Z'
     plan-work:
       calls: 1
       total_seconds: 632.0
@@ -97,5 +131,7 @@ release:
   last_tag: v2.96.4
   last_publish: '2026-11-04T01:52:15Z'
 git:
-  branch: main
-  hash: 3251e1b0
+  branch: fix/consumer-project-defects
+  hash: 1ce7cfad
+vcs:
+  kind: git

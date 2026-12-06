@@ -50,7 +50,16 @@ Detailed documentation for the `orchestrate-project` meta-skill.
   5. Cleanup worktree; **end on `main`** in primary repo root
 - **Gate**: Safety ("About to land on main. Confirm?").
 
----
+### Phase state transitions
+
+Write `project_cycle.current_phase` and `completed_phases` after every passing gate:
+```bash
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 2
+```
+Replace the list and phase with each transition: `[1,2] → 3`, `[1,2,3] → 4`, `[1,2,3,4] → 5`, and `[1,2,3,4,5] → 6`.
+After RELEASE, write `[1,2,3,4,5,6]` to `completed_phases`.
+
 
 ## Orchestration Modes
 

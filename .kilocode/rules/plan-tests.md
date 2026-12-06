@@ -21,19 +21,20 @@ Bridges the gap between slicing and planning by systematically designing the tes
 5. **NFR Plan**: Define verifiable commands for Non-Functional Requirements. Skip if `--lite`.
 6. **Publish**: Generate `specs/tech-architecture/eNN-TEST_PLAN_LATEST.md`.
 
-## Hard Gates & Guardrails
+> **HARD GATE** — Do not publish a test plan until the active epic and its sliced stories are identified; every P0/P1 scenario must have a runnable verification path.
 - **DO NOT** write test code or production code during this skill.
 - Scenario ID format MUST be: `SC-eNNsYY-P{0|1|2|3}-NN`.
 - `plan-work` MUST reference these scenario IDs in its §17 Gherkin acceptance criteria.
 - Default to pushing tests to the lowest possible level.
 
 ## Execution Modes
-- `$bmad plan-tests`: Standard execution.
-- `$bmad plan-tests --lite`: Skips NFRs and complex fixture planning.
+
+- Standard: run `plan-tests` from the active epic context.
+- Lite: run `plan-tests --lite` to skip NFRs and complex fixture planning.
 
 ## Verify
 
-→ verify: `test -f specs/tech-architecture/e32-TEST_PLAN_LATEST.md`
+→ verify: `test -n "$(find specs/tech-architecture -maxdepth 1 -type f -name '*-TEST_PLAN_LATEST.md' -print -quit 2>/dev/null)"`
 
 ## Handoff
 

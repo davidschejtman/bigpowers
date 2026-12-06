@@ -28,7 +28,11 @@ Do NOT ask follow-up questions yet. Start investigating immediately.
 
 > **Security-impact assessment** — After capturing the problem, assess and document: `Security impact: NONE / LOW / MEDIUM / HIGH / CRITICAL`. If HIGH or CRITICAL, assign bug severity HIGH and document the exploit path in findings. If MEDIUM+, include exploit path in the bug file. Document "no security exploit path identified" for NONE/LOW.
 
-### 2. Explore and diagnose (4-phase RCA)
+### 2. Create the investigation file
+
+Before delegating RCA, create `specs/bugs/BUG-*.md` from the template below, including its required frontmatter. `diagnose-root` updates this active file during every phase; it must exist before Phase 1 starts.
+
+### 3. Explore and diagnose (4-phase RCA)
 
 Run the 4-phase root-cause analysis via the `diagnose-root` skill (Reproduce → Isolate → Hypothesize → Verify). That skill is the canonical RCA engine — do not re-implement the phases here.
 
@@ -37,9 +41,9 @@ Also look at:
 - Existing tests (what's tested, what's missing)
 - Similar patterns elsewhere in the codebase that work correctly
 
-> **HARD GATE** — Do NOT proceed to Step 3 (Fix Approach) until `diagnose-root` Phase 4 produces a verified root cause. "It probably is X" is not verified.
+> **HARD GATE** — Do NOT proceed to Step 4 (Fix Approach) until `diagnose-root` Phase 4 produces a verified root cause.
 
-### 3. Identify the fix approach
+### 4. Identify the fix approach
 
 Based on your investigation, determine:
 
@@ -49,7 +53,7 @@ Based on your investigation, determine:
 - Whether this is a regression, missing feature, or design flaw
 - Risk level: Low / Medium / High
 
-### 4. Design TDD fix plan
+### 5. Design TDD fix plan
 
 Create a concrete, ordered list of RED-GREEN cycles. Each cycle is one vertical slice:
 
@@ -63,13 +67,19 @@ Rules:
 - Include a final refactor step if needed
 - **Durability**: Only suggest fixes that would survive radical codebase changes. Tests assert on observable outcomes (API responses, UI state, user-visible effects), not internal state.
 
-### 5. Write the bug file
+### 6. Complete the bug file and registry
 
-Save the investigation and fix plan to `specs/bugs/BUG-NNN-slug.md`. Create the `specs/bugs/` directory if it doesn't exist.
-
-After writing, append a row to `specs/bugs/registry.yaml` with: bug_id (same timestamp), date, severity, priority, scope, summary, and file path. Create `specs/bugs/registry.yaml` if it doesn't exist.
+Fill the skeleton with the investigation and fix plan, then append a YAML mapping to `specs/bugs/registry.yaml` (top-level `bugs` sequence). Do not write Markdown tables into the YAML registry.
 
 <diagnosis-template>
+
+---
+bug_id: BUG-YYYY-MM-DDTHHMMSS
+status: open
+severity: medium
+scope: general
+title: Short title
+---
 
 # BUG-YYYY-MM-DDTHHMMSS: [short title]
 
@@ -118,6 +128,10 @@ A numbered list of RED-GREEN cycles:
 </diagnosis-template>
 
 After writing the bug file, print a one-line summary of the root cause and suggest running `kickoff-branch` next to create a fix branch.
+
+## Verify
+
+→ verify: `grep -l '^## TDD Fix Plan' specs/bugs/BUG-*.md >/dev/null`
 
 ## References
 

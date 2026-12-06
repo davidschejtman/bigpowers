@@ -37,7 +37,7 @@ Never "grill yourself" — if the answer is in the docs, go fetch it. Only ask q
 
 ## Verify
 
-→ verify: `test -f skills/grill-with-docs/SKILL.md && test -f skills/grill-with-docs/REFERENCE.md`
+→ verify: # conversational, no file artifact — every challenge cites a real doc URL and the plan was updated for each confirmed discrepancy
 
 See [REFERENCE.md](../../../skills/grill-with-docs/REFERENCE.md) for question templates.
 

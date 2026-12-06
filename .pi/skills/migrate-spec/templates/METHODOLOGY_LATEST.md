@@ -26,7 +26,7 @@ Structured threat modeling framework for API, auth, and data-handling code.
 - **Denial of Service:** Can an attacker disrupt service availability?
 - **Elevation of Privilege:** Can an attacker gain admin or elevated access?
 
-Use STRIDE to review `specs/tech-architecture/TECH_STACK_LATEST.md` and spot-check `develop-tdd` for auth/API changes.
+Use STRIDE to review `specs/tech-architecture/tech-stack.md` and spot-check `develop-tdd` for auth/API changes.
 
 ---
 
@@ -77,7 +77,7 @@ For projects with sensitive data or external APIs, model threats per OWASP Top 1
 9. **Using Components with Known Vulnerabilities** — Dependencies, versions?
 10. **Insufficient Logging & Monitoring** — Audit trails, alerting, incident response?
 
-Document mitigations in `specs/tech-architecture/TECH_STACK_LATEST.md`.
+Document mitigations in `specs/tech-architecture/tech-stack.md`.
 -->
 
 ---

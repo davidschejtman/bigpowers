@@ -61,7 +61,7 @@ Add to `AGENTS.md`:
 
 ## Verify
 
-→ verify: `[ "$(ls specs/workflows/*.yaml 2>/dev/null | wc -l | tr -d ' ')" -ge 8 ]`
+→ verify: `WORKFLOW=$(find specs/workflows -maxdepth 1 -type f -name '*.yaml' -print -quit 2>/dev/null) && test -n "$WORKFLOW" && grep -q '^name:' "$WORKFLOW" && grep -q '^skills:' "$WORKFLOW"`
 
 See [REFERENCE.md](REFERENCE.md) for template.
 
@@ -69,14 +69,12 @@ See [REFERENCE.md](REFERENCE.md) for template.
 
 # Workflow template
 
-```markdown
-# WORKFLOW: <name>
-
-**Trigger:** Use when ...
-
-| Step | Skill | Output | verify |
-|------|-------|--------|--------|
-| 1 | survey-context | state.yaml handoff | ... |
-| 2 | research-first | Prior Art in SCOPE_LATEST.yaml | ... |
-| 3 | plan-work | epics/eNN-*.yaml tasks | ... |
+```yaml
+name: <name>
+command: <command>
+description: <what this workflow accomplishes>
+skills:
+  - survey-context
+  - plan-work
+verify: <runnable post-condition command>
 ```

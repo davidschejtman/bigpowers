@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 // Package root — every link the installer creates points back into this
 // directory, which is how "managed" is detected (see assertReplaceable).
@@ -491,21 +492,173 @@ function installLocal(tool, repoRoot) {
 // register skills but pi's package contract has no resource type for project
 // files and no lifecycle script runs — so `bash scripts/*.sh` invocations and
 // `→ verify:` gates in SKILL.md files fail outside a bigpowers checkout. (#116)
+// Give the package's YAML scripts (scripts/lib/python-env.sh) an interpreter
+// with PyYAML. `opts` exists for tests: they inject fake interpreters and set
+// BIGPOWERS_SKIP_PYENV=1 so no run touches the network or <pkg>/.venv.
+function ensurePythonEnvironment(repoRoot, opts = {}) {
+  const {
+    cwd = process.cwd(),
+    env = process.env,
+    python = 'python3',
+    uv = 'uv',
+    timeout = 120000,
+  } = opts;
+  if (env.BIGPOWERS_SKIP_PYENV === '1') return { skipped: 'skip-env' };
+  if (path.resolve(cwd) === path.resolve(repoRoot)) return { skipped: 'cwd-is-package' };
+  const probe = { stdio: 'ignore', timeout: 10000 };
+  try {
+    execFileSync(python, ['-c', 'import yaml'], probe);
+    return { skipped: 'system-has-pyyaml' };
+  } catch {}
+  try {
+    execFileSync(python, ['--version'], probe);
+  } catch {
+    return { skipped: 'python3-unavailable' };
+  }
+  const venv = path.join(repoRoot, '.venv');
+  const venvPython = path.join(venv, 'bin', 'python3');
+  try {
+    execFileSync(venvPython, ['-c', 'import yaml'], probe);
+    return { skipped: 'venv-ready' };
+  } catch {}
+  const venvExisted = fs.existsSync(venv);
+  const requirements = path.join(repoRoot, 'requirements.txt');
+  const run = { cwd: repoRoot, stdio: 'ignore', timeout };
+  try {
+    try {
+      execFileSync(uv, ['venv', venv], run);
+      execFileSync(uv, ['pip', 'install', '--python', venvPython, '-r', requirements], run);
+    } catch {
+      execFileSync(python, ['-m', 'venv', venv], run);
+      execFileSync(venvPython, ['-m', 'pip', 'install', '-r', requirements], run);
+    }
+    return { skipped: null, python: venvPython };
+  } catch (error) {
+    // Do not leave a half-built venv inside the package.
+    if (!venvExisted) fs.rmSync(venv, { recursive: true, force: true });
+    console.warn(`bigpowers init: could not install Python requirements (${error.message})`);
+    return { skipped: 'python-install-failed' };
+  }
+}
+
+function packageScriptTarget(repoRoot, name) {
+  return path.join(repoRoot, 'scripts', name);
+}
+
+function isBigpowersScriptLink(linkPath, repoRoot) {
+  let target;
+  try {
+    target = fs.realpathSync(linkPath);
+  } catch {
+    try {
+      target = path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath));
+    } catch {
+      return false;
+    }
+  }
+  const currentRoot = path.resolve(repoRoot, 'scripts');
+  return target === currentRoot || target.startsWith(currentRoot + path.sep)
+    || target.includes(path.sep + 'node_modules' + path.sep + 'bigpowers' + path.sep + 'scripts' + path.sep);
+}
+
+function gitExcludePath(cwd) {
+  try {
+    const value = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], {
+      cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return value ? path.resolve(cwd, value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function addScriptExcludes(cwd, names) {
+  const exclude = gitExcludePath(cwd);
+  if (!exclude) return;
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  const existing = fs.existsSync(exclude) ? fs.readFileSync(exclude, 'utf8') : '';
+  const lines = new Set(existing.split(/\r?\n/).filter(Boolean));
+  for (const name of names) lines.add(`/scripts/${name}`);
+  fs.writeFileSync(exclude, `${Array.from(lines).join('\n')}\n`);
+}
+
+function removeScriptExcludes(cwd, names) {
+  const exclude = gitExcludePath(cwd);
+  if (!exclude || !fs.existsSync(exclude)) return;
+  const remove = new Set(names.map((name) => `/scripts/${name}`));
+  const lines = fs.readFileSync(exclude, 'utf8').split(/\r?\n/);
+  fs.writeFileSync(exclude, `${lines.filter((line) => !remove.has(line)).join('\n')}`);
+}
+
 function initProject(repoRoot) {
   const cwd = process.cwd();
   if (path.resolve(cwd) === path.resolve(repoRoot)) {
     return { skipped: 'cwd-is-package' };
   }
-  linkDir(path.join(repoRoot, 'scripts'), path.join(cwd, 'scripts'));
+  const scriptsDir = path.join(cwd, 'scripts');
+  const sourceDir = path.join(repoRoot, 'scripts');
+  let scriptsMode = 'directory-link';
+  let scriptsExists = false;
+  try {
+    scriptsExists = fs.lstatSync(scriptsDir).isDirectory() && !fs.lstatSync(scriptsDir).isSymbolicLink();
+  } catch {}
+  if (scriptsExists) {
+    scriptsMode = 'per-file';
+    const sourceNames = fs.readdirSync(sourceDir);
+    const sourceSet = new Set(sourceNames);
+    for (const name of fs.readdirSync(scriptsDir)) {
+      const dst = path.join(scriptsDir, name);
+      let st;
+      try { st = fs.lstatSync(dst); } catch { continue; }
+      if (st.isSymbolicLink() && isBigpowersScriptLink(dst, repoRoot)
+        && !sourceSet.has(name)) {
+        fs.unlinkSync(dst);
+      }
+    }
+    const skipped = [];
+    for (const name of sourceNames) {
+      const src = packageScriptTarget(repoRoot, name);
+      const dst = path.join(scriptsDir, name);
+      let st;
+      try { st = fs.lstatSync(dst); } catch { st = null; }
+      if (st && !(st.isSymbolicLink() && isBigpowersScriptLink(dst, repoRoot))) {
+        skipped.push(name);
+        continue;
+      }
+      assertReplaceable(dst);
+      if (st) fs.rmSync(dst, { force: true, recursive: true });
+      createLink(src, dst);
+    }
+    addScriptExcludes(cwd, sourceNames);
+    if (skipped.length) {
+      console.warn(`bigpowers init: kept existing scripts entries: ${skipped.join(', ')}`);
+    }
+    console.log('bigpowers init: scripts per-file mode');
+  } else {
+    linkDir(sourceDir, scriptsDir);
+    console.log('bigpowers init: scripts directory-link mode');
+  }
   const created = [];
-  for (const rel of [path.join('specs', 'bugs'), path.join('specs', 'verifications')]) {
+  for (const rel of [
+    path.join('specs', 'bugs'),
+    path.join('specs', 'verifications'),
+    path.join('specs', 'archive', 'spikes'),
+    path.join('docs', 'templates', 'ci'),
+  ]) {
     const dir = path.join(cwd, rel);
     if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+      if (rel === path.join('docs', 'templates', 'ci')) {
+        fs.mkdirSync(path.dirname(dir), { recursive: true });
+        linkDir(path.join(repoRoot, rel), dir);
+      } else {
+        fs.mkdirSync(dir, { recursive: true });
+      }
       created.push(rel);
     }
   }
-  return { skipped: null, scriptsLinked: true, created };
+  // Only after scaffolding succeeded: a refused init must not build a venv.
+  const python = ensurePythonEnvironment(repoRoot, { cwd });
+  return { skipped: null, scriptsLinked: true, scriptsMode, created, python };
 }
 
 // Inverse of initProject: remove ONLY the managed scripts symlink and specs/
@@ -514,12 +667,34 @@ function initProjectRemove(repoRoot) {
   const cwd = process.cwd();
   const scriptsLink = path.join(cwd, 'scripts');
   try {
-    if (fs.lstatSync(scriptsLink).isSymbolicLink()
-      && fs.readlinkSync(scriptsLink) === path.join(repoRoot, 'scripts')) {
+    const st = fs.lstatSync(scriptsLink);
+    if (st.isSymbolicLink() && fs.readlinkSync(scriptsLink) === path.join(repoRoot, 'scripts')) {
       fs.unlinkSync(scriptsLink);
+    } else if (st.isDirectory() && !st.isSymbolicLink()) {
+      const names = fs.readdirSync(path.join(repoRoot, 'scripts'));
+      for (const name of fs.readdirSync(scriptsLink)) {
+        const p = path.join(scriptsLink, name);
+        if (isBigpowersScriptLink(p, repoRoot)) fs.unlinkSync(p);
+      }
+      removeScriptExcludes(cwd, names);
     }
   } catch {}
-  for (const rel of [path.join('specs', 'bugs'), path.join('specs', 'verifications'), 'specs']) {
+  const docsCi = path.join(cwd, 'docs', 'templates', 'ci');
+  try {
+    if (fs.lstatSync(docsCi).isSymbolicLink()
+      && fs.readlinkSync(docsCi) === path.join(repoRoot, 'docs', 'templates', 'ci')) {
+      fs.unlinkSync(docsCi);
+    }
+  } catch {}
+  for (const rel of [
+    path.join('specs', 'bugs'),
+    path.join('specs', 'verifications'),
+    path.join('specs', 'archive', 'spikes'),
+    path.join('specs', 'archive'),
+    'specs',
+    path.join('docs', 'templates'),
+    'docs',
+  ]) {
     const dir = path.join(cwd, rel);
     try {
       if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()
@@ -817,6 +992,7 @@ module.exports = {
   linkHook,
   installGlobal,
   installLocal,
+  ensurePythonEnvironment,
   initProject,
   initProjectRemove,
   uninstallTool,
