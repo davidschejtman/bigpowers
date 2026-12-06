@@ -492,33 +492,50 @@ function installLocal(tool, repoRoot) {
 // register skills but pi's package contract has no resource type for project
 // files and no lifecycle script runs — so `bash scripts/*.sh` invocations and
 // `→ verify:` gates in SKILL.md files fail outside a bigpowers checkout. (#116)
-function ensurePythonEnvironment(repoRoot) {
-  const python = 'python3';
+// Give the package's YAML scripts (scripts/lib/python-env.sh) an interpreter
+// with PyYAML. `opts` exists for tests: they inject fake interpreters and set
+// BIGPOWERS_SKIP_PYENV=1 so no run touches the network or <pkg>/.venv.
+function ensurePythonEnvironment(repoRoot, opts = {}) {
+  const {
+    cwd = process.cwd(),
+    env = process.env,
+    python = 'python3',
+    uv = 'uv',
+    timeout = 120000,
+  } = opts;
+  if (env.BIGPOWERS_SKIP_PYENV === '1') return { skipped: 'skip-env' };
+  if (path.resolve(cwd) === path.resolve(repoRoot)) return { skipped: 'cwd-is-package' };
+  const probe = { stdio: 'ignore', timeout: 10000 };
   try {
-    execFileSync(python, ['-c', 'import yaml'], { stdio: 'ignore' });
+    execFileSync(python, ['-c', 'import yaml'], probe);
     return { skipped: 'system-has-pyyaml' };
   } catch {}
   try {
-    execFileSync(python, ['--version'], { stdio: 'ignore' });
+    execFileSync(python, ['--version'], probe);
   } catch {
     return { skipped: 'python3-unavailable' };
   }
   const venv = path.join(repoRoot, '.venv');
   const venvPython = path.join(venv, 'bin', 'python3');
   try {
-    execFileSync(venvPython, ['-c', 'import yaml'], { stdio: 'ignore' });
+    execFileSync(venvPython, ['-c', 'import yaml'], probe);
     return { skipped: 'venv-ready' };
   } catch {}
+  const venvExisted = fs.existsSync(venv);
+  const requirements = path.join(repoRoot, 'requirements.txt');
+  const run = { cwd: repoRoot, stdio: 'ignore', timeout };
   try {
     try {
-      execFileSync('uv', ['venv', venv], { cwd: repoRoot, stdio: 'ignore' });
-      execFileSync('uv', ['pip', 'install', '--python', venvPython, '-r', path.join(repoRoot, 'requirements.txt')], { cwd: repoRoot, stdio: 'ignore' });
+      execFileSync(uv, ['venv', venv], run);
+      execFileSync(uv, ['pip', 'install', '--python', venvPython, '-r', requirements], run);
     } catch {
-      execFileSync(python, ['-m', 'venv', venv], { cwd: repoRoot, stdio: 'ignore' });
-      execFileSync(venvPython, ['-m', 'pip', 'install', '-r', path.join(repoRoot, 'requirements.txt')], { cwd: repoRoot, stdio: 'ignore' });
+      execFileSync(python, ['-m', 'venv', venv], run);
+      execFileSync(venvPython, ['-m', 'pip', 'install', '-r', requirements], run);
     }
     return { skipped: null, python: venvPython };
   } catch (error) {
+    // Do not leave a half-built venv inside the package.
+    if (!venvExisted) fs.rmSync(venv, { recursive: true, force: true });
     console.warn(`bigpowers init: could not install Python requirements (${error.message})`);
     return { skipped: 'python-install-failed' };
   }
@@ -575,9 +592,8 @@ function removeScriptExcludes(cwd, names) {
 
 function initProject(repoRoot) {
   const cwd = process.cwd();
-  const python = ensurePythonEnvironment(repoRoot);
   if (path.resolve(cwd) === path.resolve(repoRoot)) {
-    return { skipped: 'cwd-is-package', python };
+    return { skipped: 'cwd-is-package' };
   }
   const scriptsDir = path.join(cwd, 'scripts');
   const sourceDir = path.join(repoRoot, 'scripts');
@@ -640,6 +656,8 @@ function initProject(repoRoot) {
       created.push(rel);
     }
   }
+  // Only after scaffolding succeeded: a refused init must not build a venv.
+  const python = ensurePythonEnvironment(repoRoot, { cwd });
   return { skipped: null, scriptsLinked: true, scriptsMode, created, python };
 }
 
@@ -974,6 +992,7 @@ module.exports = {
   linkHook,
   installGlobal,
   installLocal,
+  ensurePythonEnvironment,
   initProject,
   initProjectRemove,
   uninstallTool,

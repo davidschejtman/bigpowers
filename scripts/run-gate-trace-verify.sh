@@ -6,16 +6,25 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PACKAGE_ROOT="$(cd "$(cd "$SCRIPT_DIR/lib" && pwd -P)/../.." && pwd)"
-PROJECT_ROOT="$(pwd -P)"
-cd "$PROJECT_ROOT"
 
+# Self-test: run the real critic against a throwaway project and prove both
+# outcomes — a clean fixture passes, a missing matrix blocks. Never writes into
+# the project's own specs/.
 self_test() {
-  local tmp="$PROJECT_ROOT/specs/verifications/fixtures/gate-trace-selftest"
-  mkdir -p "$tmp"
-  echo '{"stories":{},"coverage_pct":85,"oracle_stats":{"heuristic_ratio":0.2}}' > "$tmp/traceability-matrix.json"
-  echo '{"gaps":[]}' > "$tmp/blind-spots.json"
-  test -f "$PACKAGE_ROOT/scripts/lib/completeness-critic.sh"
-  grep -q 'R1' "$PACKAGE_ROOT/skills/gate-trace/SKILL.md"
+  SELFTEST_TMP="$(mktemp -d)"
+  trap 'rm -rf "$SELFTEST_TMP"' EXIT
+  local tmp="$SELFTEST_TMP"
+  mkdir -p "$tmp/specs/verifications"
+  printf 'active_flow: build_epic\nactive_story_id: e00s01\n' > "$tmp/specs/state.yaml"
+  echo '{"stories":[{"id":"e00s01","status":"in_progress","links":[{"method":"explicit_tag"}]}],"coverage_percent":85}' \
+    > "$tmp/specs/traceability-matrix.json"
+  echo '{"findings":[]}' > "$tmp/specs/blind-spots.json"
+  (cd "$tmp" && bash "$PACKAGE_ROOT/scripts/lib/completeness-critic.sh" >/dev/null) \
+    || { echo "FAIL: self-test — critic blocked a clean fixture"; return 1; }
+  rm "$tmp/specs/traceability-matrix.json"
+  if (cd "$tmp" && bash "$PACKAGE_ROOT/scripts/lib/completeness-critic.sh" >/dev/null 2>&1); then
+    echo "FAIL: self-test — critic passed without a traceability matrix"; return 1
+  fi
   grep -q 'completeness-critic' "$PACKAGE_ROOT/skills/gate-trace/SKILL.md"
   echo "run-gate-trace-verify: self-test OK"
 }

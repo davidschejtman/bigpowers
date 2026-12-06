@@ -8,8 +8,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PACKAGE_ROOT="$(cd "$(cd "$SCRIPT_DIR/lib" && pwd -P)/../.." && pwd)"
-REPO_ROOT="$(pwd -P)"
-WORK_ROOT="${PWD:-$REPO_ROOT}"
 
 validate_artifact() {
   local file="$1"
@@ -20,10 +18,12 @@ validate_artifact() {
   echo "PASS: $file"
 }
 
+# Self-test fixtures live in a throwaway dir, never in the project's specs/.
+# Proves both outcomes: a complete artifact passes, one missing a field fails.
 self_test() {
-  local dir="$WORK_ROOT/specs/verifications/fixtures"
-  mkdir -p "$dir"
-  local sample="$dir/generalize-sweep-selftest.json"
+  SELFTEST_TMP="$(mktemp -d)"
+  trap 'rm -rf "$SELFTEST_TMP"' EXIT
+  local sample="$SELFTEST_TMP/generalize-sweep-selftest.json"
   cat > "$sample" <<'JSON'
 {
   "defect_class": "fail-open-verify",
@@ -34,6 +34,10 @@ self_test() {
 }
 JSON
   validate_artifact "$sample"
+  grep -v '"match_count"' "$sample" > "$SELFTEST_TMP/generalize-sweep-incomplete.json"
+  if validate_artifact "$SELFTEST_TMP/generalize-sweep-incomplete.json" >/dev/null; then
+    echo "FAIL: self-test — artifact without match_count passed"; return 1
+  fi
   grep -q 'generalize-fix' "$PACKAGE_ROOT/skills/validate-fix/SKILL.md"
   echo "verify-generalize-sweep: self-test OK"
 }

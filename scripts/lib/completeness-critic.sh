@@ -4,8 +4,8 @@
 # Classifications: BLOCKER | WARNING | FILLED
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$REPO_ROOT"
+# Runs against the project at the logical cwd. Scripts are linked into
+# consumers, so the script's own location is the package, not the project.
 
 BLOCKERS=0
 WARNINGS=0
@@ -33,19 +33,22 @@ if [[ -f specs/traceability-matrix.json ]]; then
   # not-yet-built siblings (which have no code tags by definition until their
   # own turn) and not unrelated epics (which may be plan-worked-to-build-ready
   # but not yet kicked off).
+  # Reads `active_story_id` (state schema shared with execute-plan/build-epic).
   # `|| true` guards the whole pipe under `set -o pipefail`: a state.yaml
-  # with no active_story line makes grep exit 1, which would otherwise kill
+  # with no active_story_id line makes grep exit 1, which would otherwise kill
   # this script outright (no WARNING, no summary line) instead of falling
   # through to the empty-ACTIVE_STORY branch below.
-  ACTIVE_STORY="$(grep '^active_story:' specs/state.yaml 2>/dev/null | awk '{print $2}' || true)"
+  ACTIVE_STORY="$(grep '^active_story_id:' specs/state.yaml 2>/dev/null \
+    | sed -e 's/^active_story_id:[[:space:]]*//' -e 's/[[:space:]]*#.*$//' -e "s/^[\"']//" -e "s/[\"']\$//" \
+    | grep -v -e '^null$' -e '^~$' || true)"
   if [[ -z "$ACTIVE_STORY" ]]; then
-    classify WARNING "specs/state.yaml has no active_story set — zero-tag check skipped, not a pass"
+    classify WARNING "specs/state.yaml has no active_story_id set — zero-tag check skipped, not a pass"
   else
     STORY_EXISTS="$(jq --arg s "$ACTIVE_STORY" \
       '[.stories[]? | select(.id == $s)] | length' \
       specs/traceability-matrix.json 2>/dev/null || echo 0)"
     if [[ "$STORY_EXISTS" -eq 0 ]]; then
-      classify WARNING "active_story $ACTIVE_STORY not found in specs/traceability-matrix.json — zero-tag check skipped, not a pass"
+      classify WARNING "active_story_id $ACTIVE_STORY not found in specs/traceability-matrix.json — zero-tag check skipped, not a pass"
     else
       UNDONE="$(jq --arg s "$ACTIVE_STORY" \
         '[.stories[]? | select(.id == $s and .status != "done" and ((.links // []) | map(select(.method == "explicit_tag")) | length) == 0)] | length' \

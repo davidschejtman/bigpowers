@@ -15,6 +15,9 @@ const ROOT = path.resolve(__dirname, '..');
 const tmpHome = mkdtempSync(path.join(os.tmpdir(), 'bp-install-helpers-'));
 process.env.HOME = tmpHome;
 process.env.USERPROFILE = tmpHome; // os.homedir() prefers USERPROFILE on Windows
+// Never build a venv or run pip from the unit tests (Fast/Isolated); the
+// ensurePythonEnvironment block below injects fake interpreters instead.
+process.env.BIGPOWERS_SKIP_PYENV = '1';
 
 const { installGlobal, linkHook } = require('../scripts/lib/install-helpers.js');
 
@@ -446,6 +449,75 @@ try {
         /Refusing to replace/,
         'managed-symlink check must require a path-separator boundary (prefix sibling is NOT managed)'
       );
+  }
+
+  // story: respond-review-r1 (A-S13, B22) — ensurePythonEnvironment skip
+  // reasons and failure cleanup, driven by fake interpreters (no network).
+  {
+    const { ensurePythonEnvironment } = require('../scripts/lib/install-helpers.js');
+    const pkg = mkdtempSync(path.join(os.tmpdir(), 'bp-pyenv-pkg-'));
+    const consumer = mkdtempSync(path.join(os.tmpdir(), 'bp-pyenv-consumer-'));
+    const fakes = mkdtempSync(path.join(os.tmpdir(), 'bp-pyenv-bin-'));
+    const noUv = path.join(fakes, 'no-such-uv');
+    const opts = (extra) => ({ cwd: consumer, env: {}, uv: noUv, ...extra });
+    // A fake python: `-c import yaml` exits hasYaml?0:1, `-m venv DIR` builds
+    // DIR/bin/python3 whose every call exits venvOk?0:1, anything else exits 0.
+    const fakePython = (name, { hasYaml, venvOk }) => {
+      const p = path.join(fakes, name);
+      fs.writeFileSync(p, [
+        '#!/bin/sh',
+        `case "$1" in -c) exit ${hasYaml ? 0 : 1};; esac`,
+        'if [ "$1" = -m ] && [ "$2" = venv ]; then',
+        '  mkdir -p "$3/bin"',
+        `  printf '#!/bin/sh\\nexit ${venvOk ? 0 : 1}\\n' > "$3/bin/python3"`,
+        '  chmod +x "$3/bin/python3"',
+        'fi',
+        'exit 0',
+        '',
+      ].join('\n'));
+      fs.chmodSync(p, 0o755);
+      return p;
+    };
+    try {
+      assert.strictEqual(
+        ensurePythonEnvironment(pkg, opts({ env: { BIGPOWERS_SKIP_PYENV: '1' } })).skipped,
+        'skip-env', 'BIGPOWERS_SKIP_PYENV=1 must skip venv provisioning');
+      assert.strictEqual(
+        ensurePythonEnvironment(pkg, opts({ cwd: pkg })).skipped,
+        'cwd-is-package', 'init inside the package must not provision a venv');
+      if (!isWindows) {
+        const noYaml = fakePython('py-no-yaml', { hasYaml: false, venvOk: false });
+        assert.strictEqual(
+          ensurePythonEnvironment(pkg, opts({ python: fakePython('py-yaml', { hasYaml: true }) })).skipped,
+          'system-has-pyyaml');
+        assert.strictEqual(
+          ensurePythonEnvironment(pkg, opts({ python: path.join(fakes, 'missing-python') })).skipped,
+          'python3-unavailable');
+
+        // pip failure: the venv this call created must not survive
+        const warn = console.warn;
+        console.warn = () => {};
+        let failed;
+        try {
+          failed = ensurePythonEnvironment(pkg, opts({ python: noYaml }));
+        } finally {
+          console.warn = warn;
+        }
+        assert.strictEqual(failed.skipped, 'python-install-failed');
+        assert.ok(!fs.existsSync(path.join(pkg, '.venv')),
+          'a failed pip install must remove the half-built .venv');
+
+        const built = ensurePythonEnvironment(pkg,
+          opts({ python: fakePython('py-venv-ok', { hasYaml: false, venvOk: true }) }));
+        assert.deepStrictEqual(built,
+          { skipped: null, python: path.join(pkg, '.venv', 'bin', 'python3') });
+        assert.strictEqual(
+          ensurePythonEnvironment(pkg, opts({ python: noYaml })).skipped,
+          'venv-ready', 'a venv that imports yaml must be reused');
+      }
+    } finally {
+      for (const dir of [pkg, consumer, fakes]) rmSync(dir, { recursive: true, force: true });
+    }
   }
 
   console.log('test-install-helpers: ALL PASS');
