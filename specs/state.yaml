@@ -18,7 +18,8 @@ handoff:
   last_step_completed: 'Squash-merged davidschejtman/bigpowers#1 into fork main (6a125bdf). Branch kept:
     global pi/omp/Claude installs track fix/consumer-project-defects. No upstream PR, per user.'
   next_skill: survey-context
-  context: 'Optional: repoint installs to fork main, then pi update --extensions and recreate the clone .venv.'
+  context: 'Installs repointed to fork main: ~/.pi/agent/settings.json uses bigpowers@main; clone at 6a125bdf
+    on branch main, .venv recreated (PyYAML ok). omp and Claude skill links resolve through the clone.'
   epic: null
 epic_cycle: null
 decisions:
