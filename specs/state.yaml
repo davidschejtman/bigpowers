@@ -1,4 +1,4 @@
-active_flow: fix_bug
+active_flow: null
 active_epic: null
 active_story: null
 active_epic_id: null
@@ -6,25 +6,20 @@ active_story_id: null
 bug_id: BUG-2026-12-06-guard-git-policy-bypasses
 bigpowers_version: 2.96.4
 project_cycle:
-  current_phase: 5
+  current_phase: 6
   completed_phases:
   - 1
   - 2
   - 3
   - 4
-bug_cycle:
-  current_step: 5
-  completed_steps:
-  - 1
-  - 2
-  - 3
-  - 4
+  - 5
+bug_cycle: null
 handoff:
-  last_step_completed: 'Opened fork-only PR davidschejtman/bigpowers#1 (fix/consumer-project-defects -> main
-    @ 1ce7cfad). No upstream PR, per user. Fork has no CI checks.'
-  next_skill: release-branch
-  context: 'Next: merge davidschejtman/bigpowers#1 on the fork (gh pr merge 1 --repo davidschejtman/bigpowers
-    --squash), then pi update --extensions. Preflight green @ d2a1261c with .venv on PATH.'
+  last_step_completed: 'Squash-merged davidschejtman/bigpowers#1 into fork main (6a125bdf). Branch kept:
+    global pi/omp/Claude installs track fix/consumer-project-defects. No upstream PR, per user.'
+  next_skill: survey-context
+  context: 'Installs repointed to fork main: ~/.pi/agent/settings.json uses bigpowers@main; clone at 6a125bdf
+    on branch main, .venv recreated (PyYAML ok). omp and Claude skill links resolve through the clone.'
   epic: null
 epic_cycle: null
 decisions:
@@ -102,6 +97,9 @@ decisions:
   reason: 'After guard-git fix @ d2a1261c: compliance 0, trace --strict 0, golden gates exit 0 with .venv
     first on PATH. Plain omp shell: 63/67 + 11 e58 story-verify FAILs, all bare python3 without PyYAML
     (env-only). 27 dirty files are generated specs churn, left unstaged.'
+- gate: fork-merge-keep-branch
+  reason: Merged without --delete-branch because the global install tracks the feature branch; deleting
+    it would break pi update.
 metrics:
   story_start: null
   story_end: null
