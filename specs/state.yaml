@@ -26,8 +26,8 @@ handoff:
     ~/.pi/agent/git/github.com/davidschejtman/bigpowers. Not landed on upstream main.'
   next_skill: release-branch
   context: 'fix/consumer-project-defects ready to land: consumer-project fixes, quick-fixes 68c18e7a/ba505d69/01dcdffe/5b8c9f32,
-    WIP commits 6b538d83..1fb9d635, guard-git bypass fix 23719ab7. Full golden suite not re-run since
-    the guard fix.'
+    WIP commits 6b538d83..1fb9d635, guard-git bypass fix 23719ab7. Preflight green 2026-12-06 @ d2a1261c
+    with .venv on PATH.'
   epic: null
 epic_cycle: null
 decisions:
@@ -101,6 +101,10 @@ decisions:
   reason: 'User chose fork over upstream PR. pi, omp and Claude Code all load the fork clone (update with
     `pi update --extensions`, then recreate its .venv). Claude hooks had pointed at the removed npm copy
     and were repointed. Upstream release (PR/land) deferred; audit range stale after the state commit.'
+- gate: preflight-green-2026-12-06
+  reason: 'After guard-git fix @ d2a1261c: compliance 0, trace --strict 0, golden gates exit 0 with .venv
+    first on PATH. Plain omp shell: 63/67 + 11 e58 story-verify FAILs, all bare python3 without PyYAML
+    (env-only). 27 dirty files are generated specs churn, left unstaged.'
 metrics:
   story_start: null
   story_end: null
@@ -131,6 +135,6 @@ release:
   last_publish: '2026-11-04T01:52:15Z'
 git:
   branch: fix/consumer-project-defects
-  hash: 5c007bd0
+  hash: d2a1261c
 vcs:
   kind: git
