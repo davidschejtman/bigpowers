@@ -18,7 +18,7 @@ description: Reviews working-tree changes, then drafts a Conventional Commits ti
 
 ## What "last chat" means
 
-- **Primary source of truth:** Read `state.yaml` `vcs.kind`. Git uses `git status`, `git diff`, and `git diff --cached`; Jujutsu uses `jj status`, `jj diff`, and `jj log -r @`. Run in the repo root.
+- **Primary source of truth:** Read `vcs.kind` (`git` or `jj`) from `specs/state.yaml`; `survey-context` writes it. If it is missing, use `jj` when `.jj/` exists at the repo root, else `git`. Git uses `git status`, `git diff`, and `git diff --cached`; Jujutsu uses `jj status`, `jj diff`, and `jj log -r @`. Run in the repo root.
 - **Context:** use the current conversation to summarize *intent* and to spot **breaking** API/behavior changes that diff alone may not show.
 - If the user tracks a session baseline (e.g. branch, tag, or `git stash create` at start), you may `git diff <baseline>..HEAD` plus uncommitted diffs; otherwise use only the index and working tree.
 

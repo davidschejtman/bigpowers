@@ -58,8 +58,6 @@ List every artifact found matching the detected framework. Present the list to t
 
 See [REFERENCE.md](REFERENCE.md) — `Detected: GSD...`
 
-→ verify: `test -d specs && test -w specs`
-
 ### Step 3 — Transform (one artifact at a time, show diffs)
 
 Apply the mapping from [REFERENCE.md](./REFERENCE.md) and [REFERENCE-GSD.md](./REFERENCE-GSD.md). For each target file:
@@ -93,8 +91,6 @@ See [REFERENCE.md](REFERENCE.md) — `trace:...`
 See [REFERENCE.md — REQUIREMENTS_TRACE.yaml format](./REFERENCE.md#requirements_traceyaml-format) for the complete schema.
 
 > **HARD GATE** — Never overwrite an existing `specs/` file without explicit user confirmation. Merge into it if it exists; don't clobber.
->
-> → verify: `git rev-parse --git-dir >/dev/null 2>&1 && test -d specs`
 
 → verify: `test -d specs && [ "$(ls specs/*.md specs/*.yaml 2>/dev/null | wc -l | tr -d " ")" -gt 0 ]`
 

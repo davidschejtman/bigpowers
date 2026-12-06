@@ -66,4 +66,4 @@ title: Short title
 
 ## Verify
 
-→ verify: `test -d specs/bugs && test -f scripts/run-skill-verify.sh`
+→ verify: `grep -qE '^status: (fixed|closed)' specs/bugs/BUG-*.md`

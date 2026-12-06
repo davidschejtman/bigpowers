@@ -72,5 +72,6 @@ See [REFERENCE.md](REFERENCE.md)
 
 ## Verify
 
-→ verify: `command -v npm >/dev/null 2>&1`
-→ verify: `test -f package.json || test -f pyproject.toml || test -f Cargo.toml`
+The verify confirms step 4 for the detected manifest: the manifest's current version is on its registry. Only that registry's tool is needed (`npm` for npm, `cargo` for crates.io, `pip` for PyPI).
+
+→ verify: `if test -f package.json; then V=$(node -p "const p=require('./package.json'); p.name+'@'+p.version") && npm view "$V" version | grep -q .; elif test -f Cargo.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && cargo search "$N" --limit 1 | grep -q "^$N = \"$V\""; elif test -f pyproject.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && python3 -m pip index versions "$N" 2>/dev/null | grep -qF "($V)"; else exit 1; fi`

@@ -94,5 +94,5 @@ After logging, ask: "Next issue, or are we done?" Keep going until the user says
 
 ## Verify
 
-→ verify: `test -d specs/bugs`
+→ verify: `grep -q '^bugs:' specs/bugs/registry.yaml && grep -qE '^  - id: BUG-' specs/bugs/registry.yaml`
 
