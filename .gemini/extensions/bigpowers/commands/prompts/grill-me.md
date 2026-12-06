@@ -42,7 +42,7 @@ Short form:
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: # conversational, no file artifact — every hard decision is resolved and the user explicitly confirmed shared understanding
 
 ---
 

@@ -108,7 +108,7 @@ See [REFERENCE.md](REFERENCE.md) for ticket anatomy, resolution protocol, and ex
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: `grep -q '^## Destination' specs/wayfinder/MAP.md || gh issue list --label wayfinder:map --state all --limit 1 --json number --jq '.[0].number' | grep -q .`
 
 ---
 

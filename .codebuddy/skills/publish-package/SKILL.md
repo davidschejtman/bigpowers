@@ -71,8 +71,9 @@ See [REFERENCE.md](REFERENCE.md)
 
 ## Verify
 
-→ verify: `command -v npm >/dev/null 2>&1`
-→ verify: `test -f package.json || test -f pyproject.toml || test -f Cargo.toml`
+The verify confirms step 4 for the detected manifest: the manifest's current version is on its registry. Only that registry's tool is needed (`npm` for npm, `cargo` for crates.io, `pip` for PyPI).
+
+→ verify: `if test -f package.json; then V=$(node -p "const p=require('./package.json'); p.name+'@'+p.version") && npm view "$V" version | grep -q .; elif test -f Cargo.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1) && cargo search "$N" --limit 1 | grep -q "^$N = \"$V\""; elif test -f pyproject.toml; then N=$(sed -n 's/^name *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && V=$(sed -n 's/^version *= *"\(.*\)"/\1/p' pyproject.toml | head -1) && python3 -m pip index versions "$N" 2>/dev/null | grep -qF "($V)"; else exit 1; fi`
 
 ---
 
@@ -90,15 +91,15 @@ See [REFERENCE.md](REFERENCE.md)
 | 53–60 | Publish a Rust crate |
 | 61–70 | Missing token scenario |
 | 71–81 | Integration with release-branch |
-| 82–123 | Reference block 1 |
-| 124–145 | Reference block 2 |
-| 146–164 | Reference block 3 |
-| 165–174 | Dry-run commands |
-| 175–192 | Reference block 4 — publish |
-| 193–207 | Reference block 5 |
-| 208–242 | Reference block 6 |
-| 243–260 | Reference block 7 |
-| 261–272 | Reference block 8 |
+| 82–126 | Reference block 1 |
+| 127–148 | Reference block 2 |
+| 149–167 | Reference block 3 |
+| 168–177 | Dry-run commands |
+| 178–195 | Reference block 4 — publish |
+| 196–210 | Reference block 5 |
+| 211–245 | Reference block 6 |
+| 246–263 | Reference block 7 |
+| 264–275 | Reference block 8 |
 
 ## Options
 
@@ -159,9 +160,12 @@ When wired into `release-branch`, add a step after git push:
 
 ## Reference block 1
 
+```bash
 # Check auth token exists and prepare an isolated npm config when supplied.
+# The config file holds the token: create it owner-only (0600) with an unpredictable name.
 if [ -n "${NPM_TOKEN:-}" ]; then
-  export NPM_CONFIG_USERCONFIG="${TMPDIR:-/tmp}/bigpowers-npmrc.$$"
+  NPM_CONFIG_USERCONFIG=$(umask 077; mktemp "${TMPDIR:-/tmp}/bigpowers-npmrc.XXXXXX") || exit 1
+  export NPM_CONFIG_USERCONFIG
   printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$NPM_CONFIG_USERCONFIG"
   trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
 elif [ ! -f ~/.npmrc ] || ! grep -q "_authToken" ~/.npmrc; then
@@ -172,7 +176,7 @@ fi
 # Check version not already published
 PACKAGE_NAME=$(node -p "require('./package.json').name")
 CURRENT_VER=$(node -p "require('./package.json').version")
-if npm view "$PACKAGE_NAME@$CURRENT_VER" version 2>/dev/null; then
+if npm view "$PACKAGE_NAME@$CURRENT_VER" version >/dev/null 2>&1; then
   echo "FAIL: Version $CURRENT_VER already published for $PACKAGE_NAME. Bump version first."
   exit 1
 fi
@@ -345,6 +349,6 @@ npm publish --access public --dry-run
 # crates.io dry-run (cargo does not have a publish dry-run; use --dry-run flag for validation only)
 cargo package --list 2>/dev/null
 
-# PyPI dry-run
-python -m twine upload --repository testpypi dist/*  # test.pypi.org
+# PyPI dry-run (validates metadata locally; uploads nothing)
+python -m twine check dist/*
 ```

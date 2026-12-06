@@ -131,7 +131,7 @@ After writing the bug file, print a one-line summary of the root cause and sugge
 
 ## Verify
 
-→ verify: `test -d specs/bugs`
+→ verify: `grep -l '^## TDD Fix Plan' specs/bugs/BUG-*.md >/dev/null`
 
 ## References
 

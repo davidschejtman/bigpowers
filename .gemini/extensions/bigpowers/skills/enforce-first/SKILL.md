@@ -43,4 +43,4 @@ Report: "F.I.R.S.T audit complete. X criteria passed, Y fixed."
 
 ## Verify
 
-→ verify: `test -d specs && echo OK`
+→ verify: # report goes to the conversation (or is appended to audit-code's report under build-epic) — every F.I.R.S.T criterion has pass/fail per reviewed test file

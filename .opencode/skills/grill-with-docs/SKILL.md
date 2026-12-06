@@ -37,7 +37,7 @@ Never "grill yourself" — if the answer is in the docs, go fetch it. Only ask q
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: # conversational, no file artifact — every challenge cites a real doc URL and the plan was updated for each confirmed discrepancy
 
 See [REFERENCE.md](REFERENCE.md) for question templates.
 

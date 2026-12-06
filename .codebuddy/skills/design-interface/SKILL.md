@@ -99,4 +99,4 @@ From "A Philosophy of Software Design":
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: # conversational, no file artifact — the user picks a design after at least 3 radically different options were compared

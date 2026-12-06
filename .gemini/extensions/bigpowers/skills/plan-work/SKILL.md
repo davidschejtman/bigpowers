@@ -85,7 +85,9 @@ After writing capsule tasks, suggest `kickoff-branch` (if not already on a featu
 
 ## Verify
 
-→ verify: `test -f scripts/lib/plan-consistency-check.sh && TASKS=$(find specs/epics -type f -name '*-tasks.yaml' -not -path '*/archive/*' -print -quit 2>/dev/null) && test -n "$TASKS" && grep -q '^tasks:' "$TASKS"`
+→ verify: `E=$(sed -n 's/^active_epic_id: *\([a-z0-9]*\).*/\1/p' specs/state.yaml 2>/dev/null); TASKS=$(find specs/epics -type f -name "${E}*-tasks.yaml" -not -path '*/archive/*' -exec grep -l '^spec:' {} + 2>/dev/null | sort | head -1) && test -n "$TASKS" && bash scripts/lib/plan-consistency-check.sh "$(dirname "$TASKS")" >/dev/null 2>&1`
+
+The verify runs `plan-consistency-check.sh` on the active epic's capsule (`active_epic_id`), or on the first capsule with tasks when no epic is active.
 
 
 
@@ -112,20 +114,20 @@ Writes: state.yaml handoff.next_skill = kickoff-branch
 | 3–25 | Navigation |
 | 26–27 | Output file formats |
 | 28–31 | Story spec: `specs/epics/<capsule>/eNNsYY-<slug>.md` |
-| 32–61 | Task checklist: `specs/epics/<capsule>/eNNsYY-tasks.yaml` |
-| 62–64 | Plan template |
-| 65–71 | Story [X.Y]: [title] — Implementation Steps |
-| 72–77 | Steps |
-| 78–85 | Verification Script (Step-by-Step) |
-| 86–89 | Out of scope |
-| 90–94 | Risks |
-| 95–114 | Verify step format rules |
-| 115–116 | Sub-operations |
-| 117–127 | Risk Assignment Heuristics |
-| 128–143 | Requirement delta tags (e45s29) |
-| 144–152 | Define Success |
-| 153–161 | Zoom-Out Check |
-| 162–169 | Slopcheck |
+| 32–62 | Task checklist: `specs/epics/<capsule>/eNNsYY-tasks.yaml` |
+| 63–65 | Plan template |
+| 66–72 | Story [X.Y]: [title] — Implementation Steps |
+| 73–78 | Steps |
+| 79–86 | Verification Script (Step-by-Step) |
+| 87–90 | Out of scope |
+| 91–95 | Risks |
+| 96–115 | Verify step format rules |
+| 116–117 | Sub-operations |
+| 118–128 | Risk Assignment Heuristics |
+| 129–144 | Requirement delta tags (e45s29) |
+| 145–153 | Define Success |
+| 154–162 | Zoom-Out Check |
+| 163–170 | Slopcheck |
 
 ## Output file formats
 
@@ -138,6 +140,7 @@ Populated countable-story-format with all 20 sections. Minimum maturity: 3 (Coun
 ```yaml
 story_id: e01s01
 title: Login
+spec: e01s01-login.md        # required by scripts/lib/plan-consistency-check.sh
 status: failing
 bcps: 3
 tasks:

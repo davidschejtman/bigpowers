@@ -79,7 +79,7 @@ If you work alone and do not want PR ceremony every task:
 
 1. Read [profiles/solo-git.md](../../profiles/solo-git.md).
 2. Register with `compose-workflow` → `specs/WORKFLOW-solo-git.md`.
-3. Ship with `release-branch` in **solo-local** mode (`land-branch.sh`), not `gh pr create`.
+3. Set `workflow_mode: solo-git` in `specs/state.yaml` (`bash scripts/bp-yaml-set.sh specs/state.yaml workflow_mode solo-git`); `release-branch` then ships in **solo-local** mode (`land-branch.sh`), not `gh pr create`.
 
 You still use worktrees, protected `main`, and verification gates — only the integrate step changes.
 
@@ -97,7 +97,7 @@ Start the HTTP dashboard with `visual-dashboard` → `GET /api/status?projectDir
 ## Key conventions
 
 - **specs/ is your memory.** All domain docs, plans, and investigation outputs go in `specs/` at your project root.
-- **Integrate:** team default is `gh pr` (team-pr); solo profile uses `land-branch.sh`. Never create GitHub issues from skills — use local Markdown files instead.
+- **Integrate:** `release-branch` reads `specs/state.yaml` `workflow_mode`; when the key is missing it uses `team-pr` (`gh pr`). Only `workflow_mode: solo-git` lands with `land-branch.sh`. Never create GitHub issues from skills — use local Markdown files instead.
 - **One skill, one thing.** If you're unsure which skill to call, call `survey-context` — it reads your current state and recommends the next step.
 - **verify: every step.** Every epic task must have `verify: <runnable command>`. Evidence over claims.
 - **The full catalog is auto-generated.** The package contains the live catalog; find skills with `search-skills`.

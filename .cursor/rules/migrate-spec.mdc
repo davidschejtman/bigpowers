@@ -57,8 +57,6 @@ List every artifact found matching the detected framework. Present the list to t
 
 See [REFERENCE.md](REFERENCE.md) — `Detected: GSD...`
 
-→ verify: `test -d specs && test -w specs`
-
 ### Step 3 — Transform (one artifact at a time, show diffs)
 
 Apply the mapping from [REFERENCE.md](./REFERENCE.md) and [REFERENCE-GSD.md](./REFERENCE-GSD.md). For each target file:
@@ -92,8 +90,6 @@ See [REFERENCE.md](REFERENCE.md) — `trace:...`
 See [REFERENCE.md — REQUIREMENTS_TRACE.yaml format](./REFERENCE.md#requirements_traceyaml-format) for the complete schema.
 
 > **HARD GATE** — Never overwrite an existing `specs/` file without explicit user confirmation. Merge into it if it exists; don't clobber.
->
-> → verify: `git rev-parse --git-dir >/dev/null 2>&1 && test -d specs`
 
 → verify: `test -d specs && [ "$(ls specs/*.md specs/*.yaml 2>/dev/null | wc -l | tr -d " ")" -gt 0 ]`
 
@@ -285,25 +281,25 @@ These GSD artifacts are not migrated — they are execution records, not plannin
 | 279–285 | Next Steps |
 | 286–306 | in_scope format with ID tracking |
 | 307–341 | REQUIREMENTS_TRACE.yaml format |
-| 342–397 | `specs/state.yaml` template format |
-| 398–416 | Reference block 1 |
-| 417–432 | Reference block 2 |
-| 433–451 | Reference block 3 |
-| 452–474 | Reference block 4 |
-| 475–482 | Reference block 5 |
-| 483–484 | Findings |
-| 485–489 | High Priority |
-| 490–495 | Information |
-| 496–509 | Reference block 6 |
-| 510–542 | Step 7 — Post-migration: Optional two-pass spec writing gate |
-| 543–574 | Step 8 — Post-migration: Optional methodology doc template |
-| 575–600 | Artifact Mapping Summary |
-| 601–610 | Rules |
-| 611–621 | Step 5 — Surface learnings (optional) |
-| 622–644 | Step 6 — Adversarial review (optional) |
-| 645–646 | Findings |
-| 647–651 | High Priority |
-| 652–660 | Information |
+| 342–398 | `specs/state.yaml` template format |
+| 399–417 | Reference block 1 |
+| 418–433 | Reference block 2 |
+| 434–452 | Reference block 3 |
+| 453–475 | Reference block 4 |
+| 476–483 | Reference block 5 |
+| 484–485 | Findings |
+| 486–490 | High Priority |
+| 491–496 | Information |
+| 497–510 | Reference block 6 |
+| 511–543 | Step 7 — Post-migration: Optional two-pass spec writing gate |
+| 544–575 | Step 8 — Post-migration: Optional methodology doc template |
+| 576–601 | Artifact Mapping Summary |
+| 602–611 | Rules |
+| 612–622 | Step 5 — Surface learnings (optional) |
+| 623–645 | Step 6 — Adversarial review (optional) |
+| 646–647 | Findings |
+| 648–652 | High Priority |
+| 653–661 | Information |
 
 # migrate-spec Reference — spec-kit, BMAD, Learnings
 
@@ -594,6 +590,7 @@ Generated during Step 4 of migration. Regenerate from scratch in bigpowers YAML 
 active_flow: null
 active_epic_id: null
 active_story_id: null
+active_bug_id: null
 completed_epic: false
 
 epic_cycle:

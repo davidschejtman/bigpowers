@@ -79,7 +79,7 @@ echo "# Specs\n\nAll planning documents for this project." > specs/README.md
 
 **Note:** `specs/state.yaml.lock` is NOT pre-created — acquired/released dynamically.
 
-`specs/state.yaml` carries top-level `workflow_mode` (`team-pr` | `solo-git`, default `solo-git`).
+`specs/state.yaml` carries top-level `workflow_mode` (`team-pr` | `solo-git`). Write `team-pr` unless the interview says the user works alone without PR review; a missing key also means `team-pr`.
 This is the **canonical integrate-mode signal** for all skills.
 Set it once here. Skills such as `release-branch` read this file instead of sniffing profiles.
 

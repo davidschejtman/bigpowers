@@ -81,4 +81,4 @@ When invoked again in the same conversation:
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: `grep -q '^# Ubiquitous Language' specs/UBIQUITOUS_LANGUAGE_LATEST.md && grep -q '^| \*\*' specs/UBIQUITOUS_LANGUAGE_LATEST.md`

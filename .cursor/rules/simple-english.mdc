@@ -60,7 +60,7 @@ Common slop replacements: `leverage`/`utilize` → `use`; `in order to` → `to`
 
 ## Verify
 
-→ verify: `PACKAGE_ROOT="$(cd "$(dirname "$(realpath scripts)")" && pwd)"; test -x "$PACKAGE_ROOT/skills/simple-english/scripts/ste_lint.py" && python3 "$PACKAGE_ROOT/skills/simple-english/scripts/ste_lint.py" --self-test && echo OK`
+→ verify: `PACKAGE_ROOT="$(cd scripts/lib && pwd -P)/../.."; test -x "$PACKAGE_ROOT/skills/simple-english/scripts/ste_lint.py" && python3 "$PACKAGE_ROOT/skills/simple-english/scripts/ste_lint.py" --self-test && echo OK`
 
 ## Reference
 

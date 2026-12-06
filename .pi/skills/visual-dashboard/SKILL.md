@@ -14,7 +14,7 @@ Browser-based visual companion for bigpowers. Visualizes architecture, plans, an
 
 Start the server from any project directory:
 ```bash
-PACKAGE_ROOT="$(cd "$(dirname "$(realpath scripts)")" && pwd)"
+PACKAGE_ROOT="$(cd scripts/lib && pwd -P)/../.."
 bash "$PACKAGE_ROOT/skills/visual-dashboard/scripts/start-server.sh"
 ```
 

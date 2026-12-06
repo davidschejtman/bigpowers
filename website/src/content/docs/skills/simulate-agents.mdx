@@ -22,4 +22,4 @@ Two roles, **isolated contexts** (no shared state with BUILD agent):
 
 ## Verify
 
-→ verify: `test -d specs/verifications`
+→ verify: `F=$(ls -t specs/SIMULATION-*.md 2>/dev/null | head -1) && test -n "$F" && grep -qi 'mock user' "$F" && grep -qi 'auditor' "$F"`

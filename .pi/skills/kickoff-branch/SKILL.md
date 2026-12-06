@@ -25,16 +25,17 @@ Ask if not already known: "What's the name of this feature or task?" Use it as t
 
 ### 2. Select the VCS procedure
 
-Read `state.yaml` `vcs.kind`. For `jj`, do not run the Git blocks below: verify with `jj status` and `jj log -r '::@' -n 5`, create isolation with `jj workspace add ../<task-slug> -r @`, then run `jj -R ../<task-slug> describe -m "feat: <task>"`. Record the new stable change ID. For `git`, continue below.
+Read `vcs.kind` (`git` or `jj`) from `specs/state.yaml`; `survey-context` writes it. If it is missing, use `jj` when `.jj/` exists at the repo root, else `git`. For `jj`, do not run the Git blocks below: verify with `jj status` and `jj log -r '::@' -n 5`, create isolation with `jj workspace add ../<task-slug> -r @`, then run `jj -R ../<task-slug> describe -m "feat: <task>"`. Record the new stable change ID. For `git`, continue below.
 
-### 2a. Anchor Git on the default branch (main or master)
+### 2a. Anchor Git on the default branch
 
 > **HARD GATE** — Git kickoff MUST start from an updated, clean default branch in the **primary** repository root (not a linked worktree).
 
+The default branch is `origin/HEAD`, else `main`, else `master`. A repository with none of those (for example only `trunk`) uses the current branch; the helper says so on stderr, and you repeat that note to the user. A detached HEAD with none of them stops kickoff.
+
 ```bash
-# Detect default branch
-DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); DEFAULT=${DEFAULT#origin/}
-[ -n "$DEFAULT" ] || DEFAULT=$(git for-each-ref --format='%(refname:short)' refs/heads/main refs/heads/master | head -1)  # no remote
+PACKAGE_ROOT="$(cd scripts/lib && pwd -P)/../.."
+DEFAULT=$(bash "$PACKAGE_ROOT/skills/kickoff-branch/scripts/default-branch.sh") || exit 1
 git checkout "$DEFAULT"
 if git remote get-url origin >/dev/null 2>&1; then git pull --ff-only origin "$DEFAULT"; fi
 git status                             # working tree MUST be clean
@@ -101,7 +102,7 @@ If the user prefers a branch without a worktree:
 git checkout -b <task-slug>
 ```
 
-### 4. Verify clean baseline
+### 5. Verify clean baseline
 
 > **HARD GATE (e39s02):** Acquire story lock in `specs/agent-locks.yaml` before running tests.
 
@@ -138,7 +139,7 @@ npm run compliance && bash scripts/run-verification-gates.sh
 
 If Preflight is red, **stop** — route to `quick-fix` or `fix-bug`. Fix before kickoff continues.
 
-### 5. Confirm readiness
+### 6. Confirm readiness
 
 Report: `✓ Preflight green` + branch + worktree. Suggest next: `develop-tdd` or `execute-plan`.
 

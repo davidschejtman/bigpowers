@@ -28,7 +28,7 @@ Orchestrates the **build** flow for a single epic: survey → plan tasks → kic
 | 5 | `verify-work` — UAT + mechanical gates |
 | 6 | `audit-code` — **non-optional gate** (pass/fail; fail → loop back to step 4) |
 | 7 | `commit-message` — Conventional Commits draft |
-| 8 | `release-branch` — PR or solo land (supports `--squash-state`) | |
+| 8 | `release-branch` — PR or solo land (supports `--squash-state`) |
 
 ## Process
 
@@ -38,10 +38,10 @@ Orchestrates the **build** flow for a single epic: survey → plan tasks → kic
 3. **Assess Impact (Step 2):** Before writing tasks, run `assess-impact --lightweight` on the proposed change. If the risk score exceeds 7, gate — require a `grill-me` session. Write the impact report to `specs/IMPACT-<epic>-<story>.md`. For net-new code with no existing dependents, skip.
 4. **BCP Tracking (Step 2):** After `plan-work` completes, read the `bcps:` count (Business Complexity Points story size) from the epic capsule and carry it into `state.yaml` as `epic_cycle.story_bcps = N`.
 5. **BCP Plus (Step 2, optional):** When the epic capsule carries a `bcp_plus_breakdown` (13-dimension sizing), also carry it into `state.yaml` as `epic_cycle.bcp_plus`. The breakdown maps each of the 13 dimensions to an integer count. NFR dimensions (11–13) that are N/A per the NFR Gate may be set to 0.
-6. If `epic_cycle.current_step` is missing, set it to `0`.
+6. If `epic_cycle.current_step` is missing, set it to `0`. The value is always an integer step number (0-8), never a skill name.
 7. Run **only the current step** (resume mode) unless user asked for full auto-run.
 8. After step verify passes, increment `epic_cycle.current_step` in `state.yaml` (or `bash scripts/bp-yaml-set.sh` if available).
-8. On story complete, set `execution-status.yaml` story key to `done`; run `bash scripts/sync-status-from-epics.sh`.
+9. On story complete, set `execution-status.yaml` story key to `done`; run `bash scripts/sync-status-from-epics.sh`.
    - **On story complete (step 8):** Write `completed_at` ISO 8601 timestamp to `execution-status.yaml` under the same story key. Format:
 
      ```yaml
@@ -51,9 +51,9 @@ Orchestrates the **build** flow for a single epic: survey → plan tasks → kic
          started_at: "2026-07-12T16:00:00-03:00"
          completed_at: "2026-07-12T18:45:00-03:00"
      ```
-9. **Traceability refresh:** Before step 8 (release-branch), run `bash scripts/trace-stories.sh` to regenerate `specs/traceability-matrix.json`, `specs/TRACEABILITY_LATEST.md`, and the `specs/codebase-wiki/` OKF bundle. Surface dark/orphan/stale findings for the just-built epic in your verify summary. If `scripts/trace-stories.sh` is missing or fails, note "trace skipped" and continue — trace failure must be visible, not silent (blocking is gate-trace's job, e38s06).
+10. **Traceability refresh:** Before step 8 (release-branch), run `bash scripts/trace-stories.sh` to regenerate `specs/traceability-matrix.json`, `specs/TRACEABILITY_LATEST.md`, and the `specs/codebase-wiki/` OKF bundle. Surface dark/orphan/stale findings for the just-built epic in your verify summary. If `scripts/trace-stories.sh` is missing or fails, note "trace skipped" and continue — trace failure must be visible, not silent (blocking is gate-trace's job, e38s06).
 
-9b. **OKF wiki refresh (e39s08):** Before step 8, run maintain-wiki INGEST to refresh the OKF wiki bundle:
+11. **OKF wiki refresh (e39s08):** Before step 8, run maintain-wiki INGEST to refresh the OKF wiki bundle:
    ```bash
    bash scripts/decompose-conventions.sh
    bash scripts/generate-agent-guide.sh
@@ -99,7 +99,7 @@ Write `handoff.next_skill` and `handoff.context` in `state.yaml` when pausing mi
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: `grep -q '^active_flow: build_epic' specs/state.yaml && grep -qE '^active_epic_id: *.?e[0-9]' specs/state.yaml && awk '/^epic_cycle:/{f=1;next} /^[^ ]/{f=0} f && /^  current_step: *[0-8] *$/{ok=1} END{exit !ok}' specs/state.yaml`
 
 
 <!-- story: e38s02 -->

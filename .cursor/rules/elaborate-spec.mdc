@@ -107,4 +107,4 @@ Once the spec is clear, recommend the next step:
 
 ## Verify
 
-→ verify: `test -d specs`
+→ verify: `grep -qE '^feature_name: *[^ ]' specs/planning-context.yaml && grep -qE '^written_at: *.?[0-9]{4}-' specs/planning-context.yaml`

@@ -102,7 +102,7 @@ After drafting, verify:
 
 ## Verify
 
-→ verify: `PACKAGE_ROOT="$(cd "$(dirname "$(realpath scripts)")" && pwd)"; bash "$PACKAGE_ROOT/scripts/validate-skill-catalog.sh" --strict --skill craft-skill && bash "$PACKAGE_ROOT/scripts/validate-skill-description.sh" "$PACKAGE_ROOT/skills/craft-skill/SKILL.md"`
+→ verify: `PACKAGE_ROOT="$(cd scripts/lib && pwd -P)/../.."; bash "$PACKAGE_ROOT/scripts/validate-skill-catalog.sh" --strict --skill craft-skill && bash "$PACKAGE_ROOT/scripts/validate-skill-description.sh" "$PACKAGE_ROOT/skills/craft-skill/SKILL.md"`
 
 ---
 

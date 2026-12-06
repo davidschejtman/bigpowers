@@ -13,10 +13,11 @@ Installs a shared hook that blocks destructive git operations and enforces workf
 
 - **Safety**: force push (`-f`, `--force`, `+refspec`), `reset` with `--hard`, `clean` with any `-f*`, `branch -D` / `--delete --force`, `checkout`/`restore` that discard work (`-f`, `.` pathspec).
 - **Argv, not substrings**: the hook tokenizes each command, strips git's global options (`-C <path>`, `-c k=v`, `--no-pager`, `--git-dir=…`) and judges the `(subcommand, arguments)` pair — so `git -C repo reset -q --hard` is blocked, while `git push --force-with-lease` is allowed. Rules live in `scripts/lib/git-argv.py`, mirrored in `extensions/omp-hooks.ts`; `scripts/test-guard-git-normalize.sh` fails if the two disagree.
-- **Discipline**: Blocks direct commits or pushes to protected branches (`main`, `master`) unless `GIT_BIGPOWERS_LAND=1` (set only by `scripts/land-branch.sh`).
+- **Discipline**: Blocks direct commits on protected branches (`main`, `master`) and pushes whose destination is one (`origin main`, `HEAD:main`, `x:refs/heads/master`, `--all`/`--mirror`, or a bare `git push` / `origin HEAD` while on `main`), unless `GIT_BIGPOWERS_LAND=1` (set only by `scripts/land-branch.sh`).
 - **Allows**: `git push origin <feature-branch>` for backup/CI; solo land push to `main` only inside `land-branch.sh`.
-- **Standardization**: Enforces [Conventional Commits](https://www.conventionalcommits.org/) for all `git commit` commands.
-- **Secrets**: Blocks commits containing common secret patterns (`sk-`, `ghp_`, `AKIA`, `xoxb-`, `-----BEGIN` private keys) — see [REFERENCE.md](REFERENCE.md).
+- **Standardization**: Enforces [Conventional Commits](https://www.conventionalcommits.org/) on the subject of every `git commit` message (`-m "…"`, `-m '…'`, `-m'…'`, `-am …`, `--message=…`, `-F file`).
+- **Secrets**: Blocks a commit when an added line of the staged diff (or the message) holds a secret token — anchored patterns for `sk-…`, `ghp_…`/`gho_…`, `AKIA…`, `xoxb-…`, `-----BEGIN … PRIVATE KEY-----` — see [REFERENCE.md](REFERENCE.md).
+- **Scope**: the commit/push policy only judges `git` in command position (start of a command, after `;`/`&&`/`|`/newline, after `VAR=x` or `env`). `echo git commit`, `git stash -m`, `git tag -m`, `python3 -m` and file names like `task-list` are never blocked. Policy lives in `skills/guard-git/scripts/lib/git-policy.py` (needs `python3`; without it only the destructive rules apply); regression test: `bash tests/test-guard-git-policy.sh`.
 
 ## Quick start
 
@@ -71,13 +72,13 @@ Full JSON examples, merge rules, Antigravity deny-list entries, and test command
 
 ## Secret patterns (audit + pre-commit)
 
-Agents must not commit files containing:
+Agents must not commit files containing these tokens. The hook checks only the added lines of the staged diff (plus the working tree for `commit -a`) and the commit message, with anchored patterns, so names like `task-list` or `risk-register` never match:
 
-- `sk-` (OpenAI API keys)
-- `ghp_` / `gho_` (GitHub tokens)
-- `AKIA` (AWS access key id)
-- `xoxb-` (Slack bot tokens)
-- `-----BEGIN` private keys
+- `sk-` + 20 or more key characters (OpenAI API keys)
+- `ghp_` / `gho_` + 36 characters (GitHub tokens)
+- `AKIA` + 16 uppercase/digits (AWS access key id)
+- `xoxb-` + 10 or more characters (Slack bot tokens)
+- `-----BEGIN … PRIVATE KEY-----` blocks
 
 Use `audit-code` supply-chain checklist before commit. Consider `git-secrets` or custom pre-commit hook in target projects.
 

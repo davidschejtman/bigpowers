@@ -55,7 +55,16 @@ If `CLAUDE.md` exists at the project root, read it for project context (stack, c
 
 ### 4. Check VCS state
 
-Determine the project's VCS from the available metadata and commands. Prefer Git when `.git` exists; use Jujutsu when `jj status` succeeds without a Git checkout. Record the current identity in `state.yaml` under the canonical `git.*` fields when updating session state.
+Detect the VCS and record it in `state.yaml` `vcs.kind` (`git` | `jj`). Other skills (kickoff-branch, commit-message, release-branch) read this key; survey-context is its writer. A `.jj/` directory means Jujutsu (also when colocated with Git); otherwise `.git` means Git.
+
+```bash
+if [ -d .jj ]; then KIND=jj; elif git rev-parse --git-dir >/dev/null 2>&1; then KIND=git; else KIND=; fi
+[ -n "$KIND" ] && bash scripts/bp-yaml-set.sh specs/state.yaml vcs.kind "$KIND"
+```
+
+→ verify: `grep -A3 '^vcs:' specs/state.yaml | grep -Eq '^  kind: (git|jj)$'`
+
+Then read the native identity:
 
 ```bash
 # Git
@@ -64,7 +73,7 @@ git status --short; git log --oneline -5; git branch --show-current
 jj status; jj log -r 'mine() & ::@' -n 5
 ```
 
-For Jujutsu, compare stable change IDs and bookmarks with the `git.*` block when present; never interpret colocated Git's detached HEAD as branch state.
+For Jujutsu, compare stable change IDs and bookmarks with the `vcs` block; never interpret colocated Git's detached HEAD as branch state.
 
 ### 5. Map the lifecycle phase
 
@@ -128,7 +137,7 @@ Loop through all `specs/epics/*/epic.yaml` files and print a summary of story co
 
 ### check-gates (absorbed)
 
-Print `active_flow`, validate YAML, then show `git status` or `jj status` according to the detected VCS. Use before handoffs or context transitions.
+Print `active_flow`, validate YAML, then show `git status` or `jj status` according to `vcs.kind`. Use before handoffs or context transitions.
 
 ## Handoff
 

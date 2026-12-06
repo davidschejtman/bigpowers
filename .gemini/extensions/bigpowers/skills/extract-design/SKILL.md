@@ -20,7 +20,7 @@ the package root through the managed `scripts` symlink. When running inside
 the package repository itself, use the current directory:
 
 ```bash
-if [ -L scripts ]; then BIGPOWERS_ROOT="$(dirname "$(readlink scripts)")"; else BIGPOWERS_ROOT="$PWD"; fi
+BIGPOWERS_ROOT="$(cd scripts/lib && pwd -P)/../.."
 ```
 
 ```bash
@@ -79,7 +79,7 @@ node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --lint-only
 
 ## Verify
 
-→ verify: `if [ -L scripts ]; then BIGPOWERS_ROOT="$(dirname "$(readlink scripts)")"; else BIGPOWERS_ROOT="$PWD"; fi; node "$BIGPOWERS_ROOT/skills/extract-design/tests/test-extraction.js"`
+→ verify: `BIGPOWERS_ROOT="$(cd scripts/lib && pwd -P)/../.."; node "$BIGPOWERS_ROOT/skills/extract-design/tests/test-extraction.js"`
 
 See [REFERENCE.md](REFERENCE.md) for extraction algorithms and heuristics.
 

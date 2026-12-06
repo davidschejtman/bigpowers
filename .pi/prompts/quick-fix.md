@@ -1,11 +1,13 @@
 ---
 name: quick-fix
-description: "Streamlined fast-path for trivial data-only fixes — no TDD, no branching ceremony. Collapses 6 skills into 2 for changes that are purely data with no logic risk. Aborts with fallback to investigate-bug if guardrails trigger."
+description: "Streamlined fast-path for trivial data-only fixes — no TDD, no separate worktree, but never on main/master (an existing feature branch is required). Collapses 6 skills into 2 for changes that are purely data with no logic risk. Aborts with fallback to investigate-bug if guardrails trigger."
 ---
 
 # Quick Fix
 
-> **HARD GATE** — Quick-fix must not commit on `main` or `master`. Start from a feature branch/worktree via `kickoff-branch`, or refuse before editing.
+> **HARD GATE** — ALL entry criteria must pass before invoking quick-fix. If any guardrail triggers during execution, abort immediately and fall back to `investigate-bug`. Do NOT use quick-fix for logic changes, multi-file edits, or diffs > 5 lines.
+>
+> **HARD GATE** — Quick-fix must not commit on `main` or `master`. Start from a feature branch (create one with `kickoff-branch` if needed), or refuse before editing.
 
 Fast-track for trivial data-only fixes that do not require the full bug-fix chain.
 
@@ -76,7 +78,7 @@ Make the data change — add the missing key, fix the typo, update the value. Ke
 Run the single-assertion verify command. Example:
 
 ```bash
-grep -q "Bosnia" src/flags.js && echo "FIX VERIFIED" || echo "FIX FAILED"
+grep -q "Bosnia" src/flags.js
 ```
 
 ### 4. Commit
@@ -90,7 +92,7 @@ Skipped skills (justified for data-only change):
 - investigate-bug: root cause is a data gap, not a logic error
 - diagnose-root: the missing data point is the root cause
 - develop-tdd: single assertion proves correctness
-- kickoff-branch: change is too small for a separate worktree"
+- kickoff-branch worktree: change is too small for a separate worktree (the fix branch already isolates it)"
 ```
 
 ### 5. Release
