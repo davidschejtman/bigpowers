@@ -15,21 +15,29 @@ effort: standard
 
 ## Quick Start
 
+From a consumer project initialized with `node <bigpowers>/bin/init.js`, resolve
+the package root through the managed `scripts` symlink. When running inside
+the package repository itself, use the current directory:
+
+```bash
+if [ -L scripts ]; then BIGPOWERS_ROOT="$(dirname "$(readlink scripts)")"; else BIGPOWERS_ROOT="$PWD"; fi
+```
+
 ```bash
 # First run — extract from HTML prototype
-node extract-design/scripts/extract.js --source ./prototype.html
+node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --source ./prototype.html
 
 # From a published URL
-node extract-design/scripts/extract.js --source https://my-prototype.example.com
+node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --source https://my-prototype.example.com
 
 # With a custom name
-node extract-design/scripts/extract.js --source ./proto.html --name "My Design System"
+node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --source ./proto.html --name "My Design System"
 
 # Update — re-extract from new HTML, diff against existing
-node extract-design/scripts/extract.js --source ./proto-v2.html
+node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --source ./proto-v2.html
 
 # Lint-only — validate existing DESIGN.md without re-extraction
-node extract-design/scripts/extract.js --lint-only
+node "$BIGPOWERS_ROOT/skills/extract-design/scripts/extract.js" --lint-only
 ```
 
 ## Flow
@@ -69,11 +77,9 @@ node extract-design/scripts/extract.js --lint-only
 - **Puppeteer** (Chrome binary) — wrapped behind `BrowserExtractor` interface for testability
 - **`@google/design.md`** (soft, via `npx`) — wrapped behind `DesignValidator` interface. Warns and skips if offline.
 
-## verify
+## Verify
 
-```bash
-node extract-design/tests/test-extraction.js
-```
+→ verify: `if [ -L scripts ]; then BIGPOWERS_ROOT="$(dirname "$(readlink scripts)")"; else BIGPOWERS_ROOT="$PWD"; fi; node "$BIGPOWERS_ROOT/skills/extract-design/tests/test-extraction.js"`
 
 See [REFERENCE.md](REFERENCE.md) for extraction algorithms and heuristics.
 

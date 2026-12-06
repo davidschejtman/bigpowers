@@ -11,6 +11,8 @@ effort: light
 
 # Gate Trace
 
+> **HARD GATE** — Do not emit PASS when R1–R6, oracle downgrade, drift, or completeness-critic checks fail.
+
 Deterministic quality gate that combines traceability coverage and blind-spot data into a single PASS/FAIL/CONCERNS/WAIVED decision before release.
 
 ## Decision Rules
@@ -38,7 +40,7 @@ TEA-inspired: if trace links rely on heuristics rather than explicit tags, confi
 1. **Pre-flight:** Ensure `scripts/trace-stories.sh --json` has been run (produces `specs/traceability-matrix.json`). If not present, run it.
 2. Ensure `scripts/check-blind-spots.sh` has been run (produces `specs/blind-spots.json`). If not present, run it.
 3. Read `specs/traceability-matrix.json` and `specs/blind-spots.json`.
-4. Apply decision rules R1–R5 in order (first match wins).
+4. Apply decision rules R1–R6 in order (first match wins; R6 is the test-plan coverage rule).
 5. Apply oracle confidence downgrade based on the heuristic link ratio from the matrix's `oracle_stats`.
 6. **Drift check (e39s03):** If `specs/drift-report.json` exists and has suspect links, mark verdict as CONCERNS with note: "Drift detected — some implementing files are newer than their specs. Run scripts/check-spec-drift.sh for details."
 7. Output verdict + rationale to stdout.

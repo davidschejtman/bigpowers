@@ -1,6 +1,7 @@
 // BrowserExtractor — wraps Puppeteer behind a project-owned interface.
 // Uses collect-styles.js for the browser-side sensor logic.
 
+import { resolve } from 'node:path';
 import { log } from './logging.js';
 import { withRetry, withTimeout } from './retry.js';
 import { collect, collectPseudoStates } from '../collect-styles.js';
@@ -21,7 +22,7 @@ export class BrowserExtractor {
    * @param {string} source — file path or URL
    * @returns {Promise<Object>} — { light, dark (nullable), pseudoVariants, fontWarnings }
    */
-  async extract(source) {
+  async extract(source, { keepOpen = false } = {}) {
     log.info('extraction-start', { source, timestamp: new Date().toISOString() });
 
     try {
@@ -53,7 +54,7 @@ export class BrowserExtractor {
         fontWarnings,
       };
     } finally {
-      await this.close();
+      if (!keepOpen) await this.close();
     }
   }
 
@@ -94,7 +95,7 @@ export class BrowserExtractor {
     const goto = () => {
       // Determine if source is a URL or file path
       const isUrl = source.startsWith('http://') || source.startsWith('https://');
-      const target = isUrl ? source : `file://${source}`;
+      const target = isUrl ? source : `file://${resolve(source)}`;
       return page.goto(target, {
         waitUntil: 'networkidle0',
         timeout: TIMEOUTS.PAGE_LOAD_MS,

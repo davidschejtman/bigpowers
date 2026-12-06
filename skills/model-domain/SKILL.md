@@ -100,4 +100,8 @@ When the plan touches shared state, async, or multi-threaded code:
 
 
 
+
+## Verify
+
+→ verify: `test -d specs`
 <!-- story: e07s03 -->

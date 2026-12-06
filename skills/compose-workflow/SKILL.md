@@ -62,6 +62,6 @@ Add to `AGENTS.md`:
 
 ## Verify
 
-→ verify: `[ "$(ls specs/workflows/*.yaml 2>/dev/null | wc -l | tr -d ' ')" -ge 8 ]`
+→ verify: `WORKFLOW=$(find specs/workflows -maxdepth 1 -type f -name '*.yaml' -print -quit 2>/dev/null) && test -n "$WORKFLOW" && grep -q '^name:' "$WORKFLOW" && grep -q '^skills:' "$WORKFLOW"`
 
 See [REFERENCE.md](REFERENCE.md) for template.

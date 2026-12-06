@@ -9,7 +9,7 @@ effort: standard
 
 # Quick Fix
 
-> **HARD GATE** — ALL entry criteria must pass before invoking quick-fix. If any guardrail triggers during execution, abort immediately and fall back to `investigate-bug`. Do NOT use quick-fix for logic changes, multi-file edits, or diffs > 5 lines.
+> **HARD GATE** — Quick-fix must not commit on `main` or `master`. Start from a feature branch/worktree via `kickoff-branch`, or refuse before editing.
 
 Fast-track for trivial data-only fixes that do not require the full bug-fix chain.
 
@@ -47,23 +47,23 @@ If ANY guardrail triggers, **abort immediately** and suggest `investigate-bug` i
 
 ## Fast-Path Workflow
 
-Only 2 skills needed for eligible fixes:
+Only 2 skills are needed for eligible fixes, but the current branch must already be isolated:
+
+```bash
+BRANCH=$(git branch --show-current)
+case "$BRANCH" in
+  main|master) echo "Refusing quick-fix on $BRANCH; run kickoff-branch first." >&2; exit 1 ;;
+esac
+```
 
 ```
 quick-fix  →  apply change, run one-line verify, commit with fix:
 release-branch  →  merge and ship (existing skill)
 ```
 
-**Skipped skills (with justification):**
-
-| Skipped skill | Why skipped |
-|---------------|-------------|
-| `investigate-bug` | Root cause is obvious (data gap, not logic error) |
-| `diagnose-root` | No isolation needed — the data point is the root cause |
-| `develop-tdd` | No logic to test — single assertion proves correctness |
-| `kickoff-branch` | Change is so small it does not warrant a separate worktree |
-
-> Justification is included in the `fix:` commit body so the audit trail is preserved.
+**Skipped skills:** `investigate-bug`, `diagnose-root`, `develop-tdd`, and the
+worktree creation portion of `kickoff-branch` are skipped only because this is a
+data-only fix on an already-isolated feature branch.
 
 ## Process
 

@@ -237,15 +237,33 @@ if (puppeteerPkg) {
     assert(styles.length > 0, 'Should have DOM elements even without explicit styles');
   });
 
-  t('Dark mode pass runs without error', async () => {
-    const pm = await import(puppeteerPkg);
-    const { BrowserExtractor } = await import('../scripts/lib/browser.js');
-    const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
-    const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
-    const result = await ex.extract(fixture);
-    // Swiss grid is light-only — dark should be null or have styles
-    assert(result.dark === null || result.dark.styles !== undefined, 'Dark pass should complete');
-  });
+t('Pseudo-state detection runs before browser close', async () => {
+  const pm = await import(puppeteerPkg);
+  const { BrowserExtractor } = await import('../scripts/lib/browser.js');
+  const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
+  const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
+  const result = await ex.extract(fixture, { keepOpen: true });
+  const style = result.light.styles.find(s => s.backgroundColor && s.width && s.height);
+  const variants = await ex.detectPseudoStates(style ? [{
+    componentName: 'fixture-component',
+    backgroundColor: style.backgroundColor,
+    textColor: style.color,
+    width: parseInt(style.width) || 0,
+    height: parseInt(style.height) || 0,
+  }] : []);
+  assert(variants && typeof variants === 'object', 'Should return pseudo-state variants');
+  await ex.close();
+});
+
+t('Dark mode pass runs without error', async () => {
+  const pm = await import(puppeteerPkg);
+  const { BrowserExtractor } = await import('../scripts/lib/browser.js');
+  const ex = new BrowserExtractor({ puppeteer: pm.default || pm });
+  const fixture = resolve(FIXTURES, 'swiss-grid/prototype.html');
+  const result = await ex.extract(fixture);
+  // Swiss grid is light-only — dark should be null or have styles
+  assert(result.dark === null || result.dark.styles !== undefined, 'Dark pass should complete');
+});
 } else {
   console.log('\nIntegration tests (Puppeteer)\n');
   skip('Puppeteer tests', 'Puppeteer not installed. Install with: npm install puppeteer');

@@ -77,6 +77,5 @@ bash scripts/validate-contracts.sh specs/contracts/<contract>.yaml
 
 Part of **★ VERIFY ★**: `verify-work` → `validate-contracts` → `smoke-test` → `run-evals` → `audit-code`
 
-## Verify
+→ verify: `test -x scripts/validate-contracts.sh && bash scripts/validate-contracts.sh --self-test`
 
-→ verify: `test -x scripts/validate-contracts.sh && bash scripts/validate-contracts.sh --self-test && grep -q 'validate-contracts.sh' skills/validate-contracts/SKILL.md && echo OK`

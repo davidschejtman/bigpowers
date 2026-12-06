@@ -80,3 +80,7 @@ When invoked again in the same conversation:
 4. Re-flag any new ambiguities
 5. Rewrite the example dialogue to incorporate new terms
 
+
+## Verify
+
+→ verify: `test -d specs`

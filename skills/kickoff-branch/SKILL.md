@@ -34,10 +34,10 @@ Read `state.yaml` `vcs.kind`. For `jj`, do not run the Git blocks below: verify 
 
 ```bash
 # Detect default branch
-DEFAULT=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo main)
-
+DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); DEFAULT=${DEFAULT#origin/}
+[ -n "$DEFAULT" ] || DEFAULT=$(git for-each-ref --format='%(refname:short)' refs/heads/main refs/heads/master | head -1)  # no remote
 git checkout "$DEFAULT"
-git pull --ff-only origin "$DEFAULT"   # skip if no remote
+if git remote get-url origin >/dev/null 2>&1; then git pull --ff-only origin "$DEFAULT"; fi
 git status                             # working tree MUST be clean
 git log --oneline -5
 ```

@@ -100,7 +100,7 @@ See [REFERENCE.md — REQUIREMENTS_TRACE.yaml format](./REFERENCE.md#requirement
 
 ### Step 4 — Generate state.yaml
 
-Always regenerate `specs/state.yaml` from scratch in bigpowers YAML format (see REFERENCE.md for template). The **handoff block is mandatory** and must include all four fields:
+If `specs/state.yaml` already exists, ask the user: "state.yaml exists. [overwrite / merge / skip]". Never replace it without explicit confirmation. On `merge`, preserve existing fields and update only migration-owned values; on `skip`, leave it unchanged. If it does not exist, create it in bigpowers YAML format (see REFERENCE.md for the template). The **handoff block is mandatory** and must include all four fields:
 
 See [REFERENCE.md](REFERENCE.md) — `active_flow: null...`
 

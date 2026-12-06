@@ -72,5 +72,5 @@ See [REFERENCE.md](REFERENCE.md)
 
 ## Verify
 
-→ verify: `test -f skills/publish-package/SKILL.md && test -f package.json`
-→ verify: `grep -q publish-package SKILL-INDEX.md`
+→ verify: `command -v npm >/dev/null 2>&1`
+→ verify: `test -f package.json || test -f pyproject.toml || test -f Cargo.toml`

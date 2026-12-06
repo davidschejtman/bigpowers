@@ -53,15 +53,17 @@ When writing instructional lines in `CLAUDE.md`, `AGENTS.md`, or `CONVENTIONS.md
 
 After generation, run `bash scripts/validate-agentic-ste.sh --strict CLAUDE.md CONVENTIONS.md` when those files exist in the target project.
 
-## Generate files
+### Generate files
 
-After the interview, generate each file using the templates in [REFERENCE.md](REFERENCE.md):
-- `AGENTS.md` — from `docs/templates/AGENTS.md` Reach Template (canonical spine source)
+After the interview, generate the files selected by the user's local tool wiring choices, using the templates in [REFERENCE.md](REFERENCE.md):
+- `AGENTS.md` — from `docs/templates/AGENTS.md` Reach Template (canonical spine source) when local tool wiring is enabled
 - `CLAUDE.md` — symlink to `AGENTS.md` (copy fallback on Windows when symlink fails)
-- `GEMINI.md` — symlink to `AGENTS.md` when Gemini wiring opted in
-- `opencode.json` — with `"instructions": ["AGENTS.md"]` when OpenCode opted in
-- `.aider.conf.yml` — with `read: AGENTS.md` when Aider opted in
+- `GEMINI.md` — symlink to `AGENTS.md` when Gemini wiring is opted in
+- `opencode.json` — with `"instructions": ["AGENTS.md"]` when OpenCode wiring is opted in
+- `.aider.conf.yml` — with `read: AGENTS.md` when Aider wiring is opted in
 - `CONVENTIONS.md` — bigpowers standard template + project defensive code categories
+
+Do not create `AGENTS.md`, `CLAUDE.md`, or tool-specific wiring files when local tool wiring is declined. Create the standard `CONVENTIONS.md` and `specs/` output.
 
 ### `specs/` directory
 
@@ -110,11 +112,9 @@ Never rewrite the whole file.
 
 Emit these fences in `AGENTS.md` (and therefore `CLAUDE.md` symlink) from `docs/templates/AGENTS.md`. User prose outside fences is sacred.
 
-- [ ] CLAUDE.md exists and is populated
-- [ ] CONVENTIONS.md exists and includes specs/ output convention
-- [ ] specs/product/ exists with SCOPE_LATEST.yaml, VISION_LATEST.yaml, GLOSSARY_LATEST.yaml
-- [ ] specs/tech-architecture/ exists with tech-stack.md, security.md, test.md, design.md
+- [ ] specs/tech-architecture/ exists with tech-stack.md, SECURITY_PLAN_LATEST.md, TEST_PLAN_LATEST.md, DESIGN_PLAN_LATEST.md
 - [ ] specs/verifications/ exists
 - [ ] specs/epics/archive/ exists
 - [ ] specs/bugs/registry.yaml exists
 - [ ] Confirm with user: "Does CLAUDE.md accurately describe your project?"
+→ verify: `test -f CLAUDE.md -o -f CONVENTIONS.md`

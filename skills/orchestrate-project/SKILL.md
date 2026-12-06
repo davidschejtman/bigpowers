@@ -33,13 +33,36 @@ claude /orchestrate --mode fast-track
 5. **VERIFY** (1-3 hours): Validate success criteria. Deliverables: UAT evidence, `specs/EVALS-*.md` if used.
 6. **RELEASE** (30 min - 2 hours): Ship to production. Deliverables: Release tag (vX.Y.Z), `state.yaml` `release.last_tag`.
 
-### Checkpoint / resume
+### Phase state gates
 
-Track progress via `specs/state.yaml` `project_cycle`:
-- `project_cycle.current_phase`: current phase (1–6)
-- `project_cycle.completed_phases`: completed phase numbers
-- `handoff.next_skill`: skill for the current phase
-- On resume, read `project_cycle.current_phase` and continue from there
+Initialize a new run before DISCOVER:
+```bash
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 1
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[]'
+```
+
+At each phase gate, run the transition commands after the gate passes:
+```bash
+# DISCOVER → ELABORATE
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 2
+# ELABORATE → PLAN
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1, 2]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 3
+# PLAN → BUILD
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1, 2, 3]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 4
+# BUILD → VERIFY
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1, 2, 3, 4]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 5
+# VERIFY → RELEASE
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1, 2, 3, 4, 5]'
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.current_phase 6
+# RELEASE complete
+bash scripts/bp-yaml-set.sh specs/state.yaml project_cycle.completed_phases '[1, 2, 3, 4, 5, 6]'
+```
+
+On resume, read `project_cycle.current_phase` and continue from that phase.
 
 See [REFERENCE.md](REFERENCE.md) for detailed phase specifications and gate types.
 
@@ -65,8 +88,9 @@ See [REFERENCE.md](REFERENCE.md) for full mode behaviors.
 
 All phases complete with artifacts:
 ```bash
-verify: test -f specs/state.yaml && test -f specs/release-plan.yaml && test -f specs/product/SCOPE_LATEST.yaml && ls specs/epics/*.yaml 1>/dev/null && echo "✅ All phases complete"
 ```
+
+→ verify: `test -f specs/state.yaml && grep -Eq '^(project_cycle:|active_flow:)' specs/state.yaml && test -f specs/release-plan.yaml && test -f specs/product/SCOPE_LATEST.yaml && find specs/epics -mindepth 2 -maxdepth 2 -type f -name 'epic.yaml' -print -quit | grep -q . && echo "✅ All phases complete"`
 
 
 

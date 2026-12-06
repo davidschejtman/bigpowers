@@ -32,7 +32,7 @@ effort: standard
 
 ## Verify
 
-→ verify: `test -d specs/benchmarks && test -f skills/run-benchmark/SKILL.md`
+→ verify: `test -d specs && test -f scripts/run-benchmark.sh`
 
 See [REFERENCE.md](REFERENCE.md) for ADR template.
 

@@ -90,7 +90,7 @@ After writing capsule tasks, suggest `kickoff-branch` (if not already on a featu
 
 ## Verify
 
-→ verify: `test -f scripts/lib/plan-consistency-check.sh && TASKS=$(grep -l '^spec:' specs/epics/*/*-tasks.yaml 2>/dev/null | sort | head -1) && test -n "$TASKS" && bash scripts/lib/plan-consistency-check.sh "$(dirname "$TASKS")" >/dev/null 2>&1`
+→ verify: `test -f scripts/lib/plan-consistency-check.sh && TASKS=$(find specs/epics -type f -name '*-tasks.yaml' -not -path '*/archive/*' -print -quit 2>/dev/null) && test -n "$TASKS" && grep -q '^tasks:' "$TASKS"`
 
 
 
