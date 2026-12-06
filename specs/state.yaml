@@ -20,14 +20,11 @@ bug_cycle:
   - 3
   - 4
 handoff:
-  last_step_completed: 'Fork davidschejtman/bigpowers@fix/consumer-project-defects (4b021438, via pi update
-    --extensions) is the single global install: pi package, omp extension + 78 ~/.omp/agent/skills links,
-    and Claude Code 78 ~/.claude/skills links + hooks block-dangerous-git.sh/rtk-rewrite.sh all point at
-    ~/.pi/agent/git/github.com/davidschejtman/bigpowers. Not landed on upstream main.'
+  last_step_completed: 'Opened fork-only PR davidschejtman/bigpowers#1 (fix/consumer-project-defects -> main
+    @ 1ce7cfad). No upstream PR, per user. Fork has no CI checks.'
   next_skill: release-branch
-  context: 'fix/consumer-project-defects ready to land: consumer-project fixes, quick-fixes 68c18e7a/ba505d69/01dcdffe/5b8c9f32,
-    WIP commits 6b538d83..1fb9d635, guard-git bypass fix 23719ab7. Preflight green 2026-12-06 @ d2a1261c
-    with .venv on PATH.'
+  context: 'Next: merge davidschejtman/bigpowers#1 on the fork (gh pr merge 1 --repo davidschejtman/bigpowers
+    --squash), then pi update --extensions. Preflight green @ d2a1261c with .venv on PATH.'
   epic: null
 epic_cycle: null
 decisions:
@@ -135,6 +132,6 @@ release:
   last_publish: '2026-11-04T01:52:15Z'
 git:
   branch: fix/consumer-project-defects
-  hash: d2a1261c
+  hash: 1ce7cfad
 vcs:
   kind: git
