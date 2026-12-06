@@ -120,10 +120,6 @@ def classify_git(sub: str, args: list[str]) -> str | None:
         return "git reset --hard discards uncommitted work"
     if sub == "clean" and (_short_flag_has(args, "f") or "--force" in args):
         return "git clean -f deletes untracked files"
-    if sub == "branch":
-        forced = "-D" in args or ("--delete" in args and ("--force" in args or _short_flag_has(args, "f")))
-        if forced:
-            return "git branch -D deletes an unmerged branch"
     if sub == "checkout":
         if "-f" in args or "--force" in args:
             return "git checkout -f discards local changes"

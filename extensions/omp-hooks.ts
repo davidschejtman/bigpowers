@@ -89,12 +89,6 @@ export function classifyGitInvocation(sub: string, args: string[]): string | nul
   if (sub === "clean" && (shortFlagHas(args, "f") || args.includes("--force"))) {
     return "git clean -f deletes untracked files";
   }
-  if (sub === "branch") {
-    const forced =
-      args.includes("-D") ||
-      (args.includes("--delete") && (args.includes("--force") || shortFlagHas(args, "f")));
-    if (forced) return "git branch -D deletes an unmerged branch";
-  }
   if (sub === "checkout") {
     if (args.includes("-f") || args.includes("--force")) return "git checkout -f discards local changes";
     if (args.includes(".")) return "git checkout . discards local changes";
