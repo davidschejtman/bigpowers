@@ -40,9 +40,7 @@ phases:
     steps: []
     note: "UAT pending: guard-git MEDIUM bypasses (REVIEW.md #1-#3) open in gaps loop"
   gaps:
-    closed: false
-    open:
-      - "guard-git policy bypass via shell grouping/keywords (regression)"
-      - "guard-git branch read from hook cwd, not cd/GIT_DIR target"
-      - "guard-git push destination not normalised (heads/main, wildcard refspec)"
-      - "guard-git commit pathspec skips secret scan (LOW)"
+    closed: true
+    fixed_by: 23719ab7
+    bug: BUG-2026-12-06-guard-git-policy-bypasses
+    evidence: "tests/test-guard-git-policy.sh 58/58; test-guard-git-normalize.sh 4/4"
