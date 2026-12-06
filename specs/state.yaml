@@ -20,90 +20,81 @@ bug_cycle:
   - 3
   - 4
 handoff:
-  last_step_completed: 'validate-fix: BUG-2026-12-06-guard-git-policy-bypasses fixed
-    in 23719ab7 (test-guard-git-policy 58/58, guard-git-normalize 4/4); verify-work
-    gaps closed (608c7883).'
+  last_step_completed: Branch pushed to fork davidschejtman/bigpowers (fix/consumer-project-defects @
+    5c007bd0); no PR, not landed on main
   next_skill: release-branch
-  context: 'fix/consumer-project-defects ready to land: consumer-project fixes, quick-fixes
-    68c18e7a/ba505d69/01dcdffe/5b8c9f32, WIP commits 6b538d83..1fb9d635, guard-git
-    bypass fix 23719ab7. Full golden suite not re-run since the guard fix.'
+  context: 'fix/consumer-project-defects ready to land: consumer-project fixes, quick-fixes 68c18e7a/ba505d69/01dcdffe/5b8c9f32,
+    WIP commits 6b538d83..1fb9d635, guard-git bypass fix 23719ab7. Full golden suite not re-run since
+    the guard fix.'
   epic: null
 epic_cycle: null
 decisions:
 - gate: baseline-preflight-2026-11-26
-  reason: 'fix/agy-plugin-install green: compliance 98%, 65/65 deterministic golden
-    gates, trace --strict 0.'
+  reason: 'fix/agy-plugin-install green: compliance 98%, 65/65 deterministic golden gates, trace --strict
+    0.'
 - gate: baseline-preflight
-  reason: 'main @ 52842a2f green before any change: compliance 0, 56/56 deterministic
-    gates, trace --strict 0. No red baseline to fix.'
+  reason: 'main @ 52842a2f green before any change: compliance 0, 56/56 deterministic gates, trace --strict
+    0. No red baseline to fix.'
 - gate: batch-order
-  reason: 'SCOPE order kept as dependency order; B1 (#173 data + #207 gate) sequential
-    in one branch because the validator must reject exactly what the data fix removes.'
+  reason: 'SCOPE order kept as dependency order; B1 (#173 data + #207 gate) sequential in one branch because
+    the validator must reject exactly what the data fix removes.'
 - gate: sync-skills-specs-churn
-  reason: sync-skills regenerates 162 committed specs/ artifacts (worktree paths,
-    timestamps). Reverted those hunks rather than committing 506k lines of churn;
-    logged as BUG-2026-11-06-sync-specs-artifact-churn, out of SCOPE.
+  reason: sync-skills regenerates 162 committed specs/ artifacts (worktree paths, timestamps). Reverted
+    those hunks rather than committing 506k lines of churn; logged as BUG-2026-11-06-sync-specs-artifact-churn,
+    out of SCOPE.
 - gate: frontmatter-form
-  reason: 'Frontmatter story tags become ''#'' comments, body tags stay HTML. Verified
-    against pi 1.5.0''s yaml parser: 80/80 parse, keys name/description/model/effort/phase.'
+  reason: 'Frontmatter story tags become ''#'' comments, body tags stay HTML. Verified against pi 1.5.0''s
+    yaml parser: 80/80 parse, keys name/description/model/effort/phase.'
 - gate: epic-tracking
-  reason: 'Epics #213-#217 became capsules e89-e93 in the bug-batch PR; not yet registered
-    in release-plan.yaml / execution-status.yaml (build-epic step 1 for each epic).'
+  reason: 'Epics #213-#217 became capsules e89-e93 in the bug-batch PR; not yet registered in release-plan.yaml
+    / execution-status.yaml (build-epic step 1 for each epic).'
 - gate: bug-batch-complete
-  reason: 'All 10 SCOPE issues closed via 7 PRs: #173/#207, #218, #219/#220, #209,
-    #208, #210/#211/#212. 7 new golden gates.'
+  reason: 'All 10 SCOPE issues closed via 7 PRs: #173/#207, #218, #219/#220, #209, #208, #210/#211/#212.
+    7 new golden gates.'
 - gate: epic-intake
-  reason: 'Epics #213-#217 converted to capsules e89-e93 with story breakdowns; delivered
-    bug-batch work marked done, remaining stories todo.'
+  reason: 'Epics #213-#217 converted to capsules e89-e93 with story breakdowns; delivered bug-batch work
+    marked done, remaining stories todo.'
 - gate: main-protected-recovery
-  reason: guard-git blocks direct commit and push to main. Recovered one stray local
-    reset by fast-forwarding to origin/main; verified byte-identical before discard.
+  reason: guard-git blocks direct commit and push to main. Recovered one stray local reset by fast-forwarding
+    to origin/main; verified byte-identical before discard.
 - gate: e83-order
-  reason: 'Built e83s05, s01, s02, s03, s04 (value_rank and user guidance: false ACTIVE_WORK
-    block and stale last_tag first).'
+  reason: 'Built e83s05, s01, s02, s03, s04 (value_rank and user guidance: false ACTIVE_WORK block and
+    stale last_tag first).'
 - gate: e83s05-log-not-fix
-  reason: ACTIVE_WORK is the by-design feature-branch/dirty-specs guard. Added a trigger
-    field; status logged because changing the block semantics is a behaviour decision
-    for the owner.
+  reason: ACTIVE_WORK is the by-design feature-branch/dirty-specs guard. Added a trigger field; status
+    logged because changing the block semantics is a behaviour decision for the owner.
 - gate: e83s04-rebaseline
   reason: Five catalog-freeze breaks resolved by a fresh dated baseline (CATALOG-BASELINE-2026-11-07)
-    instead of five freeze-exception markers; the 2026-07-23 file stays intact. Recorded
-    in docs/references/catalog-freeze.md.
+    instead of five freeze-exception markers; the 2026-07-23 file stays intact. Recorded in docs/references/catalog-freeze.md.
 - gate: worktree-guard-misread
-  reason: The pre-tool-use hook reads the branch of the main checkout, not the worktree,
-    so a plain commit was denied. User approved using git -C.
+  reason: The pre-tool-use hook reads the branch of the main checkout, not the worktree, so a plain commit
+    was denied. User approved using git -C.
 - gate: attribution-trailer
-  reason: CONVENTIONS forbids Co-authored-by footers; omitted the trailer the harness
-    suggested.
+  reason: CONVENTIONS forbids Co-authored-by footers; omitted the trailer the harness suggested.
 - gate: sync-skills-churn-left
-  reason: sync-skills regenerated spec artifacts again (BUG-2026-11-06-sync-specs-artifact-churn);
-    left unstaged.
+  reason: sync-skills regenerated spec artifacts again (BUG-2026-11-06-sync-specs-artifact-churn); left
+    unstaged.
 - gate: story-verify-recursion
-  reason: e83 epic.yaml verify lines called run-story-verify.sh, so a done story re-entered
-    the gate without end (thousands of orphan processes, Preflight hung). Replaced
-    with scripts/verify-e83.sh and added a self-reference guard to run-story-verify.sh.
-    The same template remains in e49, e85-e88 (not done, so dormant); the guard turns
-    it into a clear FAIL.
+  reason: e83 epic.yaml verify lines called run-story-verify.sh, so a done story re-entered the gate without
+    end (thousands of orphan processes, Preflight hung). Replaced with scripts/verify-e83.sh and added
+    a self-reference guard to run-story-verify.sh. The same template remains in e49, e85-e88 (not done,
+    so dormant); the guard turns it into a clear FAIL.
 - gate: preflight-green-e83
-  reason: 'After the fix: compliance GATE PASS 98%, golden gates 62/62, trace-stories
-    strict exit 0.'
+  reason: 'After the fix: compliance GATE PASS 98%, golden gates 62/62, trace-stories strict exit 0.'
 - gate: preflight-red-consumer-defects
-  reason: 'Golden 61/67 on fix/consumer-project-defects @ 4b4d885f. Env-only (pass
-    with .venv first on PATH / outside omp shell): g06-migrate-version, security-migration,
-    tombstone-mechanism (bare python3 lacks PyYAML), verify-distribution + e89s03
-    (omp harness `resolve` shadows the script function). Real: prod-dependency-audit
-    (cross-spawn 7.0.6 critical via @modelcontextprotocol/sdk), story-verify e80s02
+  reason: 'Golden 61/67 on fix/consumer-project-defects @ 4b4d885f. Env-only (pass with .venv first on
+    PATH / outside omp shell): g06-migrate-version, security-migration, tombstone-mechanism (bare python3
+    lacks PyYAML), verify-distribution + e89s03 (omp harness `resolve` shadows the script function). Real:
+    prod-dependency-audit (cross-spawn 7.0.6 critical via @modelcontextprotocol/sdk), story-verify e80s02
     (9fa31a4f made smoke-test verify require a smoke log absent in this repo).'
 - gate: preflight-rerun-2026-12-06
-  reason: 'After 68c18e7a/ba505d69/01dcdffe: compliance 0, trace 0; golden 62/67 under
-    env -i, the 4 non-story failures pass in a normal shell. story-verify still red:
-    e89s03 (omp `resolve` shadow) and e90s01/e92s01 (this machine has both pi package
-    and ~/.pi/agent/skills symlink channels: real local conflict, user decision).
-    verify-work blocked.'
+  reason: 'After 68c18e7a/ba505d69/01dcdffe: compliance 0, trace 0; golden 62/67 under env -i, the 4 non-story
+    failures pass in a normal shell. story-verify still red: e89s03 (omp `resolve` shadow) and e90s01/e92s01
+    (this machine has both pi package and ~/.pi/agent/skills symlink channels: real local conflict, user
+    decision). verify-work blocked.'
 - gate: guard-git-bypass-fix
-  reason: Security review found 3 MEDIUM + 1 LOW guard-git bypasses (no HIGH). Fixed
-    via fix-bug with 14 RED-then-GREEN cases; unresolvable `cd` targets still allowed
-    to avoid false blocks.
+  reason: Security review found 3 MEDIUM + 1 LOW guard-git bypasses (no HIGH). Fixed via fix-bug with
+    14 RED-then-GREEN cases; unresolvable `cd` targets still allowed to avoid false blocks.
 metrics:
   story_start: null
   story_end: null
@@ -134,6 +125,6 @@ release:
   last_publish: '2026-11-04T01:52:15Z'
 git:
   branch: fix/consumer-project-defects
-  hash: 608c7883
+  hash: 5c007bd0
 vcs:
   kind: git
