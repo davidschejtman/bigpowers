@@ -11,8 +11,8 @@
 | 47–72 | Claude Code |
 | 73–94 | Cursor and Cursor CLI |
 | 95–122 | Gemini CLI |
-| 123–137 | Google Antigravity |
-| 138–180 | Verify (local tests) |
+| 123–136 | Google Antigravity |
+| 137–179 | Verify (local tests) |
 
 ## Secret patterns (audit + pre-commit)
 
