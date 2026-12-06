@@ -33,7 +33,6 @@ git_guardrails_literal() {
   local command="$1" reason=""
   if [[ "$command" =~ git[[:space:]]+reset[[:space:]].*--hard ]]; then reason="git reset --hard discards uncommitted work"
   elif [[ "$command" =~ git[[:space:]]+clean[[:space:]].*-[A-Za-z]*f ]]; then reason="git clean -f deletes untracked files"
-  elif [[ "$command" =~ git[[:space:]]+branch[[:space:]].*(-D|--delete[[:space:]].*--force) ]]; then reason="git branch -D deletes an unmerged branch"
   elif [[ "$command" =~ git[[:space:]]+(checkout|restore)[[:space:]].*\.[[:space:]]*$ ]]; then reason="git checkout/restore . discards local changes"
   elif [[ "$command" =~ git[[:space:]]+push[[:space:]].*([[:space:]]|^)(-f|--force)([[:space:]]|$) ]]; then reason="force push rewrites remote history"
   fi

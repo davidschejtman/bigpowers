@@ -1,7 +1,7 @@
 ---
 name: guard-git
 model: haiku
-description: "Block dangerous git commands (push, force push, reset --hard, clean, branch -D, checkout/restore .) and enforce Conventional Commits & Branch Protection before an AI agent runs them. Installs hook scripts for Claude Code, Cursor, Cursor CLI, and Gemini CLI; documents Google Antigravity Terminal deny lists. Use when the user wants git safety hooks, to block git push or destructive git in agents, or to mirror the same policy across AI coding tools."
+description: "Block dangerous git commands (push, force push, reset --hard, clean, checkout/restore .) and enforce Conventional Commits & Branch Protection before an AI agent runs them. Installs hook scripts for Claude Code, Cursor, Cursor CLI, and Gemini CLI; documents Google Antigravity Terminal deny lists. Use when the user wants git safety hooks, to block git push or destructive git in agents, or to mirror the same policy across AI coding tools."
 ---
 
 # Guard Git
@@ -12,9 +12,9 @@ Installs a shared hook that blocks destructive git operations and enforces workf
 
 ## What gets blocked/enforced
 
-- **Safety**: force push (`-f`, `--force`, `+refspec`), `reset` with `--hard`, `clean` with any `-f*`, `branch -D` / `--delete --force`, `checkout`/`restore` that discard work (`-f`, `.` pathspec).
+- **Safety**: force push (`-f`, `--force`, `+refspec`), `reset` with `--hard`, `clean` with any `-f*`, `checkout`/`restore` that discard work (`-f`, `.` pathspec). `branch -D` is allowed: squash-landed branches never count as merged.
 - **Argv, not substrings**: the hook tokenizes each command, strips git's global options (`-C <path>`, `-c k=v`, `--no-pager`, `--git-dir=…`) and judges the `(subcommand, arguments)` pair — so `git -C repo reset -q --hard` is blocked, while `git push --force-with-lease` is allowed. Rules live in `scripts/lib/git-argv.py`, mirrored in `extensions/omp-hooks.ts`; `scripts/test-guard-git-normalize.sh` fails if the two disagree.
-- **Discipline**: Blocks direct commits on protected branches (`main`, `master`) and pushes whose destination is one (`origin main`, `HEAD:main`, `x:refs/heads/master`, `--all`/`--mirror`, or a bare `git push` / `origin HEAD` while on `main`), unless `GIT_BIGPOWERS_LAND=1` (set only by `scripts/land-branch.sh`).
+- **Discipline**: Blocks direct commits on protected branches (`main`, `master`) and pushes whose destination is one (`origin main`, `HEAD:main`, `x:refs/heads/master`, `heads/main`, wildcard refspecs, `--all`/`--mirror`, or a bare `git push` / `origin HEAD` while on `main`), unless `GIT_BIGPOWERS_LAND=1` (set only by `scripts/land-branch.sh`). The branch is read where the git call actually runs: after `cd <dir>`, `-C`, `--git-dir`/`--work-tree` and `GIT_DIR=`/`GIT_WORK_TREE=`; `git` after `{`, `!`, `then`, `do` or a wrapper (`timeout`, `nice`, `env -u X`) is judged too.
 - **Allows**: `git push origin <feature-branch>` for backup/CI; solo land push to `main` only inside `land-branch.sh`.
 - **Standardization**: Enforces [Conventional Commits](https://www.conventionalcommits.org/) on the subject of every `git commit` message (`-m "…"`, `-m '…'`, `-m'…'`, `-am …`, `--message=…`, `-F file`).
 - **Secrets**: Blocks a commit when an added line of the staged diff (or the message) holds a secret token — anchored patterns for `sk-…`, `ghp_…`/`gho_…`, `AKIA…`, `xoxb-…`, `-----BEGIN … PRIVATE KEY-----` — see [REFERENCE.md](REFERENCE.md).
@@ -186,7 +186,6 @@ Add **Deny list** entries in **Antigravity → Settings → Terminal**:
 - `git push origin master`
 - `git reset --hard`
 - `git clean`
-- `git branch -D`
 - `git checkout .`
 - `git restore .`
 

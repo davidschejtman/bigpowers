@@ -47,7 +47,14 @@ SECRET = re.compile(
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
 SEPARATOR_CHARS = set(";|&()\n")
-WRAPPERS = {"env", "command", "exec", "sudo", "time", "nohup"}
+WRAPPERS = {"env", "command", "exec", "sudo", "time", "nohup", "timeout", "nice", "xargs", "stdbuf", "ionice"}
+# Options of those wrappers that take the next token as their value.
+WRAPPER_VALUE_OPTS = {"-u", "--unset", "-n", "--adjustment", "-k", "--kill-after", "-s", "--signal", "-C", "--chdir"}
+WRAPPER_NUMBER = re.compile(r"^[0-9.]+[smhd]?$")
+# Shell words after which the next word is again in command position.
+SHELL_RESET = {"{", "}", "!", "if", "then", "do", "else", "elif", "while", "until"}
+LOCATION_ENV = {"GIT_DIR", "GIT_WORK_TREE"}
+LOCATION_OPTS = {"--git-dir", "--work-tree"}
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 # Short commit flags whose value follows (attached or as the next token).
 COMMIT_VALUE_SHORT = set("mFCct")
@@ -81,33 +88,62 @@ def is_separator(token: str) -> bool:
     return bool(token) and set(token) <= SEPARATOR_CHARS
 
 
-def git_calls(tokens: list[str], git_argv) -> list[tuple[str, list[str], list[str]]]:
-    """(subcommand, args, -C paths) for every git call in command position."""
+class Location:
+    """Where a git call runs: cwd plus the options/env that move its repository."""
+
+    def __init__(self, cwd: str, gitopts: list[str], env: dict[str, str]):
+        self.cwd, self.gitopts, self.env = cwd, gitopts, env
+
+
+def git_calls(tokens: list[str], git_argv) -> list[tuple[str, list[str], list[str], list[str], dict]]:
+    """(subcommand, args, chdirs, location opts, location env) per git call in command position.
+
+    chdirs carries every earlier `cd <dir>` of the command line, then the call's own -C paths.
+    """
     calls = []
-    i, at_start = 0, True
+    i, at_start, in_wrapper, cds, env = 0, True, False, [], {}
     while i < len(tokens):
         token = tokens[i]
         if is_separator(token):
-            i, at_start = i + 1, True
+            i, at_start, in_wrapper, env = i + 1, True, False, {}
             continue
-        if not at_start:
+        if not at_start or token in SHELL_RESET:
             i += 1
             continue
-        if ASSIGNMENT.match(token) or token in WRAPPERS:
+        if ASSIGNMENT.match(token):
+            name, _, value = token.partition("=")
+            if name in LOCATION_ENV:
+                env[name] = value
+            i += 1
+            continue
+        if token in WRAPPERS:
+            i, in_wrapper = i + 1, True
+            continue
+        if in_wrapper and token.startswith("-"):
+            i += 2 if token in WRAPPER_VALUE_OPTS else 1
+            continue
+        if in_wrapper and WRAPPER_NUMBER.match(token):
             i += 1
             continue
         at_start = False
+        if token == "cd":
+            if i + 1 < len(tokens) and not is_separator(tokens[i + 1]):
+                cds.append(tokens[i + 1])
+            i += 1
+            continue
         if token.rsplit("/", 1)[-1] != "git":
             i += 1
             continue
-        j, chdirs = i + 1, []
+        j, chdirs, gitopts = i + 1, [], []
         while j < len(tokens) and not is_separator(tokens[j]):
             opt = tokens[j]
             name = opt.split("=", 1)[0]
-            if name in git_argv_value_flags(git_argv):
+            if name in git_argv_value_flags(git_argv) | LOCATION_OPTS:
                 value = opt.split("=", 1)[1] if "=" in opt else (tokens[j + 1] if j + 1 < len(tokens) else "")
                 if name == "-C":
                     chdirs.append(value)
+                elif name in LOCATION_OPTS:
+                    gitopts.append(f"{name}={value}")
                 j += 1 if "=" in opt else 2
                 continue
             if opt.startswith("-"):
@@ -120,7 +156,7 @@ def git_calls(tokens: list[str], git_argv) -> list[tuple[str, list[str], list[st
         k = j + 1
         while k < len(tokens) and not is_separator(tokens[k]):
             k += 1
-        calls.append((tokens[j], tokens[j + 1 : k], chdirs))
+        calls.append((tokens[j], tokens[j + 1 : k], cds + chdirs, gitopts, dict(env)))
         i = k
     return calls
 
@@ -131,17 +167,22 @@ def git_argv_value_flags(git_argv) -> set[str]:
     return {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 
 
-def run_git(cwd: str, *args: str) -> str:
+def run_git(loc: Location, *args: str) -> str:
     try:
         return subprocess.run(
-            ["git", *args], cwd=cwd or None, capture_output=True, text=True, timeout=10
+            ["git", *loc.gitopts, *args],
+            cwd=loc.cwd or None,
+            env={**os.environ, **loc.env},
+            capture_output=True,
+            text=True,
+            timeout=10,
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
 
 
-def current_branch(cwd: str) -> str:
-    return run_git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD").strip()
+def current_branch(loc: Location) -> str:
+    return run_git(loc, "symbolic-ref", "--quiet", "--short", "HEAD").strip()
 
 
 def resolve_cwd(base: str, chdirs: list[str]) -> str:
@@ -190,10 +231,42 @@ def read_message_file(name: str, cwd: str) -> str | None:
         return None
 
 
-def added_lines(cwd: str, include_worktree: bool) -> str:
-    diffs = [run_git(cwd, "diff", "--cached", "-U0", "--no-color", "--no-ext-diff")]
+COMMIT_VALUE_LONG = {
+    "--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup",
+    "--squash", "--template", "--cleanup", "--trailer", "--pathspec-from-file",
+}
+
+
+def commit_paths(args: list[str]) -> list[str]:
+    """Pathspecs of a `git commit` (its working-tree content is what gets committed)."""
+    paths, i = [], 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            return paths + args[i + 1 :]
+        if arg.startswith("--"):
+            i += 2 if arg in COMMIT_VALUE_LONG else 1
+            continue
+        if arg.startswith("-") and len(arg) > 1:
+            skip = 1
+            for pos, letter in enumerate(arg[1:], start=1):
+                if letter in COMMIT_VALUE_SHORT:
+                    skip = 1 if arg[pos + 1 :] else 2
+                    break
+            i += skip
+            continue
+        paths.append(arg)
+        i += 1
+    return paths
+
+
+def added_lines(loc: Location, include_worktree: bool, paths: list[str]) -> str:
+    diff = ("diff", "-U0", "--no-color", "--no-ext-diff")
+    diffs = [run_git(loc, *diff, "--cached")]
     if include_worktree:
-        diffs.append(run_git(cwd, "diff", "-U0", "--no-color", "--no-ext-diff"))
+        diffs.append(run_git(loc, *diff))
+    elif paths:
+        diffs.append(run_git(loc, *diff, "--", *paths))
     return "\n".join(
         line[1:]
         for diff in diffs
@@ -202,11 +275,11 @@ def added_lines(cwd: str, include_worktree: bool) -> str:
     )
 
 
-def judge_commit(args: list[str], cwd: str) -> str | None:
-    branch = current_branch(cwd)
+def judge_commit(args: list[str], loc: Location) -> str | None:
+    branch = current_branch(loc)
     if branch in PROTECTED:
         return f"Direct commits to protected branch '{branch}' are forbidden"
-    message = commit_message(args, cwd)
+    message = commit_message(args, loc.cwd)
     if message is not None:
         subject = message.strip().splitlines()[0] if message.strip() else ""
         if not CONVENTIONAL.match(subject):
@@ -216,13 +289,13 @@ def judge_commit(args: list[str], cwd: str) -> str | None:
     worktree = "--all" in args or any(
         a.startswith("-") and not a.startswith("--") and "a" in a[1:].split("m", 1)[0] for a in args
     )
-    if SECRET.search(added_lines(cwd, worktree)):
+    if SECRET.search(added_lines(loc, worktree, commit_paths(args))):
         return "Commit contains a likely secret"
     return None
 
 
 def push_destinations(args: list[str], branch: str) -> list[str] | None:
-    """Destination branch names, [] when none is named, None for --all/--mirror."""
+    """Destination branch names, [] when none is named, None for --all/--mirror/wildcards."""
     positional, i = [], 0
     while i < len(args):
         arg = args[i]
@@ -236,20 +309,27 @@ def push_destinations(args: list[str], branch: str) -> list[str] | None:
         i += 1
     dests = []
     for spec in positional[1:]:
+        if "*" in spec:
+            return None
         spec = spec.lstrip("+")
         src, _, dst = spec.partition(":")
         target = dst if ":" in spec and dst else src
         if target in ("HEAD", "@"):
             target = branch
-        dests.append(target[len("refs/heads/"):] if target.startswith("refs/heads/") else target)
+        # git's refname DWIM: heads/main and refs/main both name refs/heads/main.
+        for prefix in ("refs/heads/", "heads/", "refs/"):
+            if target.startswith(prefix):
+                target = target[len(prefix):]
+                break
+        dests.append(target)
     return dests
 
 
-def judge_push(args: list[str], cwd: str) -> str | None:
-    branch = current_branch(cwd)
+def judge_push(args: list[str], loc: Location) -> str | None:
+    branch = current_branch(loc)
     dests = push_destinations(args, branch)
     if dests is None:
-        return "Pushing all branches (--all/--mirror) includes protected branches"
+        return "Pushing all branches (--all/--mirror/wildcard refspec) includes protected branches"
     if not dests and branch in PROTECTED:
         return f"Direct pushes to protected branch '{branch}' are forbidden"
     for dest in dests:
@@ -265,11 +345,11 @@ def judge(command: str, base_cwd: str, git_argv) -> str | None:
             return reason
     if os.environ.get("GIT_BIGPOWERS_LAND") == "1":
         return None
-    for sub, args, chdirs in git_calls(tokenize(command), git_argv):
+    for sub, args, chdirs, gitopts, env in git_calls(tokenize(command), git_argv):
         if sub not in ("commit", "push"):
             continue
-        cwd = resolve_cwd(base_cwd, chdirs)
-        reason = judge_commit(args, cwd) if sub == "commit" else judge_push(args, cwd)
+        loc = Location(resolve_cwd(base_cwd, chdirs), gitopts, env)
+        reason = judge_commit(args, loc) if sub == "commit" else judge_push(args, loc)
         if reason:
             return reason
     return None
