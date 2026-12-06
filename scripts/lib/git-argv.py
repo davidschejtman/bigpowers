@@ -17,7 +17,7 @@ Rule table (keep in sync with the TS port):
 
   reset     block when any argument is --hard
   clean     block when any short flag carries `f` (-f, -fd, -fdx) or --force
-  branch    block on -D, or on --delete together with --force/-f
+  branch    allowed, including -D (squash-landed branches never count as merged)
   checkout  block on -f/--force, or on a `.` pathspec (with or without --)
   restore   block on --worktree, or on a `.` pathspec
   push      block on -f/--force/+refspec, unless --force-with-lease is given

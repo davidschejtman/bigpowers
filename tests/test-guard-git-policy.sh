@@ -86,6 +86,24 @@ expect block "A-S8/B21 HEAD:main"             'git push origin HEAD:main'
 expect block "+src:refs/heads/master"         'git push origin +feat/x:refs/heads/master'
 expect block "push origin main"               'git push origin main'
 expect allow "main-like branch name"          'git push origin feat/main-menu'
+expect block "heads/main DWIM"               'git push origin heads/main'
+expect block "src:heads/main DWIM"           'git push origin feat/x:heads/main'
+expect block "wildcard refspec"              "git push origin 'refs/heads/*:refs/heads/*'"
+
+echo "=== feature branch: commit targeting a main checkout ==="
+git -C "$REPO" worktree add -q "$TMP/mainwt" main
+expect block "cd main checkout && commit"    "cd $TMP/mainwt && git commit -m \"feat: x\""
+expect block "--git-dir/--work-tree commit"  "git --git-dir=$REPO/.git/worktrees/mainwt --work-tree=$TMP/mainwt commit -m \"feat: x\""
+expect block "GIT_DIR= prefix commit"        "GIT_DIR=$REPO/.git/worktrees/mainwt git commit -m \"feat: x\""
+expect allow "cd elsewhere && commit"        "cd $REPO && git commit -m \"feat: x\""
+git -C "$REPO" worktree remove "$TMP/mainwt"
+
+echo "=== feature branch: pathspec commit scans the worktree ==="
+printf 'clean\n' > "$REPO/tracked.env"
+git -C "$REPO" add tracked.env && git -C "$REPO" commit -q -m "chore: tracked"
+printf 'key = "sk-%s"\n' "abcdefghijklmnopqrstuvwx1234" > "$REPO/tracked.env"
+expect block "pathspec commit with secret"   'git commit -m "feat: x" tracked.env'
+git -C "$REPO" checkout -q -- tracked.env
 
 echo "=== symlinked hook still reaches git-argv.py (B2) ==="
 expect block "B2 git -C . reset --hard"       'git -C . reset --hard'
@@ -100,6 +118,13 @@ expect block "commit on main"                 'git commit -m "feat: x"'
 expect block "A-S8/B21 bare push on main"     'git push'
 expect block "push origin HEAD on main"       'git push origin HEAD'
 expect allow "status on main"                 'git status'
+expect block "brace group commit"            '{ git commit -m "feat: x"; }'
+expect block "if/then push"                  'if true; then git push origin main; fi'
+expect block "negated push"                  '! git push origin main'
+expect block "timeout wrapper commit"        'timeout 60 git commit -m "feat: x"'
+expect block "env -u wrapper push"           'env -u X git push origin main'
+expect block "nice -n wrapper commit"        'nice -n 10 git commit -m "feat: x"'
+expect block "while/do push"                 'while false; do git push; done'
 
 echo "=== land mode and gemini output ==="
 if (cd "$REPO" && printf '{"command":"git push origin main"}' | GIT_BIGPOWERS_LAND=1 bash "$HOOK" >/dev/null 2>&1); then

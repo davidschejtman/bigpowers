@@ -129,7 +129,6 @@ Add **Deny list** entries in **Antigravity → Settings → Terminal**:
 - `git push origin master`
 - `git reset --hard`
 - `git clean`
-- `git branch -D`
 - `git checkout .`
 - `git restore .`
 
