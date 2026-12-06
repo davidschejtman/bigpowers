@@ -8,9 +8,12 @@ mkdir -p "$ROOT/allure-results"
 
 $PYTHON - "$ROOT" <<'PY'
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import yaml
 
 root = Path(sys.argv[1])
 out = root / "allure-results"
@@ -26,36 +29,42 @@ from simple_yaml import parse_simple_yaml
 exec_status = parse_simple_yaml(exec_status_file.read_text()) if exec_status_file.exists() else {}
 release_plan = parse_simple_yaml(release_plan_file.read_text()) if release_plan_file.exists() else {}
 
+def num(value):
+    """Numeric field or 0: ledger fields may be null, missing or non-numeric."""
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)):
+        return value
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0
+
 def load_cycle_records(path):
+    """Story-metrics frontmatter dicts from the OKF ledger record-cycle-time.sh appends.
+
+    The ledger alternates `---`-fenced YAML frontmatter with Markdown bodies, so the
+    stream as a whole is not valid YAML: load each document on its own and keep only
+    the story-metrics dicts. The former {stories: [...]} layout is still accepted.
+    """
     if not path.exists():
         return []
-    text = path.read_text()
-    documents = [part for part in text.split("\n---") if part.strip()]
     records = []
-    for document in documents:
-        parsed = parse_simple_yaml(document)
-        if isinstance(parsed, dict):
+    for document in re.split(r"^---[ \t]*$", path.read_text(), flags=re.M):
+        try:
+            parsed = yaml.safe_load(document)
+        except yaml.YAMLError:
+            continue  # Markdown body between two frontmatter blocks
+        if isinstance(parsed, dict) and parsed.get("okf_kind") == "story-metrics":
             records.append(parsed)
-        elif isinstance(parsed, list):
-            records.extend(item for item in parsed if isinstance(item, dict))
+        elif isinstance(parsed, dict) and isinstance(parsed.get("stories"), list):
+            records.extend(item for item in parsed["stories"] if isinstance(item, dict))
     return records
 
 cycle_records = load_cycle_records(cycle_times_file)
 bugs_registry = parse_simple_yaml(bugs_registry_file.read_text()) if bugs_registry_file.exists() else {"bugs": []}
 
-# Build cycle-times lookup. The current ledger is an OKF multi-document stream;
-# retain compatibility with the former {stories: [...]} representation.
-ct_lookup = {}
-for ct in cycle_records:
-    if isinstance(ct, dict):
-        story_id = ct.get("id", "")
-        if story_id:
-            ct_lookup[story_id] = ct
-legacy_cycle = parse_simple_yaml(cycle_times_file.read_text()) if cycle_times_file.exists() else {}
-if isinstance(legacy_cycle, dict) and isinstance(legacy_cycle.get("stories"), list):
-    for ct in legacy_cycle["stories"]:
-        if isinstance(ct, dict) and ct.get("id"):
-            ct_lookup[ct["id"]] = ct
+ct_lookup = {ct["id"]: ct for ct in cycle_records if ct.get("id")}
 
 # Build JUnit XML
 stories = exec_status.get("stories", {})
@@ -83,16 +92,15 @@ for story_id in sorted(stories.keys()):
     security_max = story.get("security_max", "none")
 
     ct_data = ct_lookup.get(story_id, {})
-    dora = ct_data.get("dora", {}) if isinstance(ct_data, dict) else {}
-    effort = ct_data.get("effort", {}) if isinstance(ct_data, dict) else {}
-    cycle_minutes = ct_data.get("cycle_minutes", 0) if isinstance(ct_data, dict) else 0
-    cycle_minutes = cycle_minutes or dora.get("lead_time_for_changes_min", 0)
-    bcp_per_hour = ct_data.get("bcp_per_hour", 0) if isinstance(ct_data, dict) else 0
-    if not bcp_per_hour and isinstance(effort, dict):
-        hours = float(effort.get("effort_hours") or 0)
-        bcp_per_hour = float(ct_data.get("bcps") or 0) / hours if hours else 0
+    dora = ct_data.get("dora") if isinstance(ct_data.get("dora"), dict) else {}
+    effort = ct_data.get("effort") if isinstance(ct_data.get("effort"), dict) else {}
+    cycle_minutes = num(ct_data.get("cycle_minutes")) or num(dora.get("lead_time_for_changes_min"))
+    bcp_per_hour = num(ct_data.get("bcp_per_hour"))
+    if not bcp_per_hour:
+        hours = num(effort.get("effort_hours"))
+        bcp_per_hour = round(num(ct_data.get("bcps")) / hours, 2) if hours else 0
 
-    time_seconds = cycle_minutes * 60.0 if cycle_minutes else 0.0
+    time_seconds = cycle_minutes * 60.0
 
     testcase = ET.SubElement(testsuite, "testcase", {
         "classname": epic_id,

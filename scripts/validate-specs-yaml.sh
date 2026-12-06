@@ -74,16 +74,17 @@ sys.exit(0 if ($py_check) else 1)
 need_key "$SPECS/state.yaml" "'active_flow' in d and (d.get('active_flow') is None or isinstance(d.get('active_flow'), str))" 'missing or invalid active_flow'
 
 # release-plan.yaml / execution-status.yaml do not exist until plan-release
-# runs, so a project still in the planning flow may lack them. Once present, or
-# once the flow is build_epic/fix_bug, they are fully checked.
-planning=0
+# runs. A project in the planning flow, or one that only fixes bugs (fix_bug
+# never creates a release plan), may lack them. Once present, or once the flow
+# is build_epic, they are fully checked.
+plan_optional=0
 [[ -f "$SPECS/state.yaml" ]] && $PYTHON -c "
 import sys, yaml
 d = yaml.safe_load(open(sys.argv[1])) or {}
-sys.exit(0 if d.get('active_flow') in (None, 'planning') else 1)
-" "$SPECS/state.yaml" 2>/dev/null && planning=1
+sys.exit(0 if d.get('active_flow') in (None, 'planning', 'fix_bug') else 1)
+" "$SPECS/state.yaml" 2>/dev/null && plan_optional=1
 plan_key() {
-  if [[ "$planning" -eq 1 && ! -f "$1" ]]; then return; fi
+  if [[ "$plan_optional" -eq 1 && ! -f "$1" ]]; then return; fi
   need_key "$@"
 }
 plan_key "$SPECS/release-plan.yaml" "isinstance(d.get('release'), dict)" 'missing release block'

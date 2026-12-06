@@ -15,8 +15,10 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from atomic_write import atomic_write_text  # noqa: E402
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-BENCH_DIR = REPO_ROOT / "specs" / "benchmarks"
+# Benchmarks belong to the project being worked on (the cwd), never to the package
+# that ships this script: consumers link scripts/ into their own tree.
+PROJECT_ROOT = Path.cwd()
+BENCH_DIR = PROJECT_ROOT / "specs" / "benchmarks"
 REPORTS_DIR = BENCH_DIR / "reports"
 DEFAULT_RUNS = 3
 GRADER_TIMEOUT = 15
@@ -66,7 +68,7 @@ def scenario_pass_rate(scenario: dict, runs: int, with_skill: bool) -> tuple[flo
         # No agent runs here, so there is no honest without-skill number (e58s01).
         # Real with/without deltas come from scripts/run-ab-eval.sh.
         return (-1.0, "unmeasured")
-    passes = sum(1 for _ in range(runs) if run_code_grader(command, REPO_ROOT))
+    passes = sum(1 for _ in range(runs) if run_code_grader(command, PROJECT_ROOT))
     return (passes / runs, "code")
 
 
@@ -99,6 +101,20 @@ def delta_summary(val_delta: float | None) -> str:
     if val_delta < 0.05:
         return f"WARN: validation Δ {val_delta} — marginal contribution"
     return f"OK: validation Δ {val_delta}"
+
+
+def baseline_status(current: float | None, pinned: float | None) -> str:
+    if current is None or pinned is None:
+        return "UNMEASURED"
+    if current < pinned:
+        return "REGRESSION"
+    return "STABLE_OR_IMPROVED"
+
+
+def is_regression(report: dict) -> bool:
+    val_delta = report["validation"]["delta"]
+    baseline = report.get("baseline") or {}
+    return (val_delta is not None and val_delta < 0) or baseline.get("status") == "REGRESSION"
 
 
 def partition_scenarios(scenarios: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -177,34 +193,30 @@ def run_benchmark(skill: str, baseline: bool = False) -> dict:
         report["baseline"] = {
             "validation_with_skill": baseline_score,
             "validation_delta": delta_of(current_score, baseline_score),
-            "status": (
-                "REGRESSION" if current_score is not None and baseline_score is not None and current_score < baseline_score
-                else "STABLE_OR_IMPROVED"
-            ),
+            "status": baseline_status(current_score, baseline_score),
         }
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     yaml_path = REPORTS_DIR / f"BENCHMARK-{skill}-{today}.yaml"
     json_path = REPORTS_DIR / f"benchmark-{skill}.json"
     yaml_text = yaml.dump(
-            {
-                "skill": skill,
-                "run_date": today,
-                "runs_per_scenario": runs,
-                "train": {
-                    "pass_at_k_with": report["train"]["with_skill"],
-                    "pass_at_k_without": report["train"]["without_skill"],
-                    "delta": report["train"]["delta"],
-                },
-                "validation": {
-                    "pass_at_k_with": report["validation"]["with_skill"],
-                    "pass_at_k_without": report["validation"]["without_skill"],
-                    "delta": report["validation"]["delta"],
-                },
-                "baseline": report.get("baseline"),
-                "scenarios": report["scenarios"],
+        {
+            "skill": skill,
+            "run_date": today,
+            "runs_per_scenario": runs,
+            "train": {
+                "pass_at_k_with": report["train"]["with_skill"],
+                "pass_at_k_without": report["train"]["without_skill"],
+                "delta": report["train"]["delta"],
             },
-            f,
-            default_flow_style=False,
+            "validation": {
+                "pass_at_k_with": report["validation"]["with_skill"],
+                "pass_at_k_without": report["validation"]["without_skill"],
+                "delta": report["validation"]["delta"],
+            },
+            "baseline": report.get("baseline"),
+            "scenarios": report["scenarios"],
+        },
+        default_flow_style=False,
     )
     atomic_write_text(yaml_path, yaml_text)
     atomic_write_text(json_path, json.dumps(report, separators=(",", ":")))
@@ -229,12 +241,15 @@ def main() -> None:
     parser.add_argument("--baseline", action="store_true", help="Pin results as baseline")
     args = parser.parse_args()
     if args.all:
-        for skill in list_skills():
-            run_benchmark(skill, baseline=args.baseline)
+        reports = [run_benchmark(skill, baseline=args.baseline) for skill in list_skills()]
     elif args.skill:
-        run_benchmark(args.skill, baseline=args.baseline)
+        reports = [run_benchmark(args.skill, baseline=args.baseline)]
     else:
         parser.print_help()
+        sys.exit(1)
+    regressed = [r["skill"] for r in reports if is_regression(r)]
+    if regressed:
+        print(f"REGRESSION: {', '.join(regressed)} — do NOT ship", file=sys.stderr)
         sys.exit(1)
 
 

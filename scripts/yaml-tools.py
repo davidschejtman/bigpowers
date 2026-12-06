@@ -36,12 +36,22 @@ def set_path(path: Path, dotted_key: str, value: str) -> None:
     last = parts[-1]
 
     stripped = value.strip()
-    if value.lower() in ("true", "false"):
-        cur[last] = value.lower() == "true"
-    elif stripped[:1] in ("[", "{"):
+    flow: Any = None
+    if stripped[:1] in ("[", "{"):
         # Flow collection ('[1, 2]', '{a: 1}'): store a real list/map, not the
         # literal string, so list-typed fields (completed_phases) stay lists.
-        cur[last] = yaml.safe_load(stripped)
+        # Text that merely starts with a bracket ('[WIP] x', '{{placeholder}}')
+        # is not a collection and stays a string.
+        try:
+            flow = yaml.safe_load(stripped)
+        except yaml.YAMLError:
+            flow = None
+    if value.lower() in ("true", "false"):
+        cur[last] = value.lower() == "true"
+    elif isinstance(flow, (list, dict)):
+        cur[last] = flow
+    elif stripped[:1] in ("[", "{"):
+        cur[last] = value
     else:
         try:
             cur[last] = int(value)

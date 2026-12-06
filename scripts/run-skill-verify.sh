@@ -92,10 +92,6 @@ run_skill() {
     cmd=$(normalize_verify_cmd "$line")
     [ -z "$cmd" ] && continue
     if ! is_executable_verify "$cmd"; then
-      if [ "$idx" -eq "${#verify_lines[@]}" ] && [ "$ran" -eq 0 ]; then
-        echo "SKIP: $skill (non-executable verify)"
-        SKIP=$((SKIP + 1))
-      fi
       continue
     fi
     ran=1
