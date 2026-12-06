@@ -48,51 +48,37 @@ Keep as a single issue when:
 
 Append the issue to `specs/bugs/registry.yaml`. Create the `specs/bugs/` directory if it doesn't exist.
 
-#### registry.yaml format
+The file is YAML, not Markdown. Keep a top-level `bugs` sequence; each issue is one mapping:
 
-The file maintains a Markdown table with the following columns (derived from structured audit practice):
-
-| Field | Description |
-|-------|-------------|
-| `bug_id` | `BUG-YYYY-MM-DDTHHMMSS` |
-| `date` | `YYYY-MM-DD` |
-| `severity` | `critical` / `high` / `medium` / `low` |
-| `priority` | `p0` / `p1` / `p2` / `p3` |
-| `scope` | kebab-case area (e.g. `auth`, `checkout`) |
-| `what_happened` | actual behavior (user-facing terms) |
-| `what_expected` | expected behavior |
-| `steps_to_reproduce` | numbered steps |
-| `root_cause` | one-line hypothesis |
-| `files_changed` | filled in after fix |
-| `approach` | filled in after fix |
-| `risk_level` | `low` / `medium` / `high` |
-| `new_tests` | count (filled in after fix) |
-| `type_check` | `pass` / `fail` (filled in after fix) |
-| `lint` | `pass` / `fail` (filled in after fix) |
-| `commit_type` | `fix` / `fix!` / `feat` (filled in after fix) |
-| `release_type` | `patch` / `minor` / `major` (filled in after fix) |
-| `commit_message` | Conventional Commits message (filled in after fix) |
-| `follow_ups` | semicolon-separated follow-up items |
-| `file` | path to detailed `specs/bugs/BUG-*.md` (filled in by investigate-bug) |
-| `status` | `open` / `in-progress` / `fixed` / `wont-fix` |
-
-When a bug is fixed (via `validate-fix`), update the relevant row with the resolution fields.
-
-#### Issue body (for context below the table)
-
-For each bug, also append a detail section:
-
-```markdown
-### BUG-YYYY-MM-DDTHHMMSS: [short title]
-
-**What happened:** [actual behavior, plain language]
-**What I expected:** [expected behavior]
-**Steps to reproduce:**
-1. [Step 1]
-2. [Step 2]
-
-**Additional context:** [domain-language observations, no file paths]
+```yaml
+bugs:
+  - id: BUG-YYYY-MM-DDTHHMMSS
+    status: open
+    severity: medium
+    priority: p2
+    scope: checkout
+    title: Short user-facing title
+    what_happened: Actual behavior
+    what_expected: Expected behavior
+    steps_to_reproduce:
+      - Step 1
+    root_cause: ""
+    files_changed: ""
+    approach: ""
+    risk_level: medium
+    new_tests: 0
+    type_check: ""
+    lint: ""
+    commit_type: ""
+    release_type: ""
+    commit_message: ""
+    follow_ups: ""
+    file: bugs/BUG-YYYY-MM-DDTHHMMSS.md
 ```
+
+Use a full timestamp for `id`; it must match the detailed bug filename. Keep behaviors and reproduction steps in YAML strings/lists, not Markdown table rows. Resolution fields remain empty until `validate-fix`.
+
+For context, include the user-facing details in the mapping (`what_happened`, `what_expected`, and `steps_to_reproduce`). Do not append Markdown headings or tables to this YAML file.
 
 #### Rules for all entries
 
@@ -105,3 +91,7 @@ For each bug, also append a detail section:
 ### 5. Continue the session
 
 After logging, ask: "Next issue, or are we done?" Keep going until the user says done. Each issue is independent — don't batch them.
+
+## Verify
+
+→ verify: `test -d specs/bugs`

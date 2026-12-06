@@ -50,7 +50,13 @@ Focus entirely on answering the question.
 
 ### 4. Write specs/archive/spikes/SPIKE-<name>.md
 
-Save the learning to `specs/archive/spikes/SPIKE-<name>.md`. Create the `specs/` directory if it doesn't exist.
+Create the output directory before writing:
+
+```bash
+mkdir -p specs/archive/spikes
+```
+
+Save the learning to `specs/archive/spikes/SPIKE-<name>.md`.
 
 <spike-template>
 

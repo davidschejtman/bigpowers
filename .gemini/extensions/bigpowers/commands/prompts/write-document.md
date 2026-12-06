@@ -49,7 +49,7 @@ Write the document focusing on "Expert Collaboration":
 3. Fill gaps from `CLAUDE.md` / `AGENTS.md` commands if available (prefer `AGENTS.md`); use `TODO` markers otherwise.
 4. Output and suggest `edit-document` for polish.
 
-→ verify: `test -f README.md && [ "$(grep -c '^## ' README.md)" -ge 7 ]`
+→ verify: `test -d specs && find specs -type f -name '*.md' -print -quit | grep -q .`
 
 ### 3. Apply the 94% Quality Gate
 

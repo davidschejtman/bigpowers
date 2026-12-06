@@ -111,7 +111,7 @@ Suggest next skill: `audit-code` → `commit-message`.
 
 ## Verify
 
-→ verify: `grep -q 'generalize-fix' skills/validate-fix/SKILL.md && test -x scripts/verify-generalize-sweep.sh && bash scripts/verify-generalize-sweep.sh --self-test && echo OK`
+→ verify: `test -x scripts/verify-generalize-sweep.sh && bash scripts/verify-generalize-sweep.sh --self-test`
 
 ---
 

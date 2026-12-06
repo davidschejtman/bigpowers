@@ -17,4 +17,4 @@ description: "Restore the project to a known clean state between agent runs or e
 
 ## Verify
 
-→ verify: `git rev-parse --git-dir >/dev/null 2>&1 && test -f skills/reset-baseline/SKILL.md`
+→ verify: `git rev-parse --git-dir >/dev/null 2>&1 && test -d specs`

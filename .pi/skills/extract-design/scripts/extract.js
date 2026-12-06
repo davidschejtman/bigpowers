@@ -128,7 +128,7 @@ async function main() {
   const extractor = new BrowserExtractor({ puppeteer: pm.default || pm });
   let extraction;
   try {
-    extraction = await extractor.extract(args.source);
+    extraction = await extractor.extract(args.source, { keepOpen: true });
   } catch (err) {
     log.user(`\nFATAL — Extraction failed:\n  ${err.message}`);
     log.user('\nTroubleshooting:');
@@ -176,6 +176,9 @@ async function main() {
   } catch (err) {
     log.warn('pseudo-states-skipped', { error: err.message });
   }
+
+  // Pseudo-state detection has finished; release the browser before writing output.
+  await extractor.close();
 
   // --- Font warnings ---
   const fontWarnings = extraction.fontWarnings || [];

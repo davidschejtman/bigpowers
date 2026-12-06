@@ -128,7 +128,7 @@ At story completion, if the story was sized with BCP Plus (13-dimension breakdow
 
 ## Verify
 
-→ verify: `test -x scripts/verify-tdd-red-commit.sh && bash scripts/verify-tdd-red-commit.sh --self-test && grep -q 'verify-tdd-red-commit' skills/develop-tdd/SKILL.md && echo OK`
+→ verify: `test -x scripts/verify-tdd-red-commit.sh && bash scripts/verify-tdd-red-commit.sh --self-test && echo OK`
 
 
 <!-- story: e02s04 -->

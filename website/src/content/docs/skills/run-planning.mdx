@@ -7,7 +7,7 @@ description: "DISCOVER-PHASE ADVANCER — Drive the discover-phase checklist (sp
 
 # Run Planning
 
-> **HARD GATE** — Before running planning skills, confirm the epic capsule exists and the active story is clear. Planning without a target is noise.
+> **HARD GATE** — Before running planning skills, confirm the planning target is clear. A capsule may not exist yet: `plan-release` creates the epic capsule after scope and elaboration. Do not require an active story until `slice-tasks` has produced one.
 >
 > **Role:** DISCOVER-PHASE ADVANCER — orchestrates the discover-phase sequence; hands off to the scope-work → slice-tasks → plan-work spine for implementation planning.
 
@@ -22,10 +22,22 @@ Updates `specs/planning-status.yaml` as discover-phase skills complete. This is 
 
 ## Pre-flight
 
-- [ ] Does `specs/planning-status.yaml` exist? If not, create it with the default workflow keys.
+- [ ] Does `specs/planning-status.yaml` exist? If not, create it with the default workflow keys below.
 - [ ] Does `specs/state.yaml` have `active_flow: planning`? Set it if not already.
-- [ ] Is the epic identified in `release-plan.yaml`? The epic must exist before discovery begins.
+- [ ] Is the initiative scoped (for example, `specs/product/SCOPE_LATEST.yaml` or `specs/planning-context.yaml` exists)? The epic is identified during `plan-release`.
 
+If `specs/planning-status.yaml` is missing, initialize it before reading workflow state:
+
+```yaml
+context_capsule: null
+workflows:
+  survey-context: {required: true, status: pending}
+  scope-work: {required: true, status: pending}
+  research-first: {required: false, status: optional, note: "Skip if no external dependencies"}
+  elaborate-spec: {required: false, status: optional}
+  plan-release: {required: true, status: pending}
+  slice-tasks: {required: true, status: pending}
+```
 ## Workflows (default keys)
 
 - `survey-context` → `scope-work` → `research-first` → `elaborate-spec` (optional) → `plan-release` → `slice-tasks`

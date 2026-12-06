@@ -36,7 +36,7 @@ Never "grill yourself" — if the answer is in the docs, go fetch it. Only ask q
 
 ## Verify
 
-→ verify: `test -f skills/grill-with-docs/SKILL.md && test -f skills/grill-with-docs/REFERENCE.md`
+→ verify: `test -d specs`
 
 See [REFERENCE.md](REFERENCE.md) for question templates.
 

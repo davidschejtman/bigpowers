@@ -86,3 +86,4 @@ After writing `specs/REFACTOR_LATEST.md`, suggest running `kickoff-branch` next 
 - [Beck's Tidy First?](../../docs/references/kent-beck.md) — structural change before behavioral change
 
 ## Verify
+→ verify: `test -f specs/REFACTOR_LATEST.md && grep -q '^## Commits' specs/REFACTOR_LATEST.md && grep -q '→ verify:' specs/REFACTOR_LATEST.md`

@@ -81,6 +81,7 @@ After the user confirms the summary in step 4, persist the key decisions:
 # specs/planning-context.yaml — written by elaborate-spec; consumed by scope-work and slice-tasks
 feature_name: "<from step 1>"
 problem_statement: "<one paragraph>"
+written_at: "<UTC ISO-8601 timestamp, set when this file is written>"
 constraints:
   - "<constraint 1>"
 out_of_scope:
@@ -89,6 +90,10 @@ key_decisions:
   - decision: "<what was decided>"
     rationale: "<why>"
 ```
+
+Set `written_at` to the current UTC time when writing the file (for example,
+`2026-12-06T03:30:00Z`), so downstream freshness checks can distinguish a
+current planning context from a stale one.
 
 If `specs/planning-context.yaml` already exists, ask: `"Planning context from a prior session exists. Update it? [Y/n]"`. Overwrite on Y; leave unchanged on N.
 
@@ -100,3 +105,8 @@ Once the spec is clear, recommend the next step:
 - If a spike is needed first → `spike-prototype`
 - If architecture decisions are needed → `deepen-architecture` or `grill-me`
 - If the plan depends on a specific library or API → `grill-me` in docs mode
+
+
+## Verify
+
+→ verify: `test -d specs`

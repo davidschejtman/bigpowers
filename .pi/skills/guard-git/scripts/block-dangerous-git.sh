@@ -21,8 +21,14 @@ if [ -z "$COMMAND" ]; then
   exit 0
 fi
 
+REASON=""
 if PATTERN=$(git_guardrails_first_match "$COMMAND"); then
-  REASON="BLOCKED: '$COMMAND' matches dangerous pattern '$PATTERN'. The user has prevented you from doing this."
+  REASON="BLOCKED: '$COMMAND' — $PATTERN"
+elif POLICY=$(git_guardrails_policy_match "$COMMAND"); then
+  REASON="BLOCKED: '$COMMAND' — $POLICY"
+fi
+
+if [ -n "$REASON" ]; then
   case "$MODE" in
     gemini)
       jq -nc --arg reason "$REASON" '{decision: "deny", reason: $reason}'
@@ -33,9 +39,8 @@ if PATTERN=$(git_guardrails_first_match "$COMMAND"); then
       exit 2
       ;;
   esac
-else
-  if [ "$MODE" = "gemini" ]; then
-    echo '{"decision":"allow"}'
-  fi
-  exit 0
 fi
+if [ "$MODE" = "gemini" ]; then
+  echo '{"decision":"allow"}'
+fi
+exit 0

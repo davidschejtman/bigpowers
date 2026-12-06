@@ -10,6 +10,10 @@ export function writeGrillMeHandoff(ctx = {}) {
   try {
     const d = dirname(STATE_PATH); if (!existsSync(d)) mkdirSync(d, { recursive: true });
     let c = existsSync(STATE_PATH) ? readFileSync(STATE_PATH, 'utf8') : '';
-    if (!c.includes('next_skill:')) { c = c.trimEnd() + '\n' + hb.join('\n') + '\n'; writeFileSync(STATE_PATH, c, 'utf8'); log.info('handoff-written', { nextSkill: 'grill-me' }); }
+    // Replace only the existing handoff block; preserve all other state keys.
+    c = c.replace(/^handoff:\n(?:^[ \t].*(?:\n|$))*/m, '').trimEnd();
+    c = `${c}\n${hb.join('\n')}\n`;
+    writeFileSync(STATE_PATH, c, 'utf8');
+    log.info('handoff-written', { nextSkill: 'grill-me' });
   } catch (e) { log.warn('handoff-failed', { error: e.message }); }
 }

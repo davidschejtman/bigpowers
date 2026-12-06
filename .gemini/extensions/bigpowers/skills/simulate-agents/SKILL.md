@@ -24,4 +24,4 @@ Two roles, **isolated contexts** (no shared state with BUILD agent):
 
 ## Verify
 
-→ verify: `test -f skills/simulate-agents/SKILL.md && test -d specs/verifications`
+→ verify: `test -d specs/verifications`

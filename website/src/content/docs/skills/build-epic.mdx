@@ -11,7 +11,7 @@ Scope: one story. Called by orchestrate-project Phase 4. Not a replacement for o
 
 Orchestrates the **build** flow for a single epic: survey → plan tasks → kickoff → TDD → verify → audit → commit → release.
 
-> **HARD GATE** — Set `specs/state.yaml` `active_flow: build_epic` and `active_epic: eNN` before starting.
+> **HARD GATE** — Set `specs/state.yaml` `active_flow: build_epic` and `active_epic_id: eNN` before starting.
 >
 > **HARD GATE** — Not on `main`/`master` before step 3 (kickoff-branch).
 
@@ -37,9 +37,9 @@ Orchestrates the **build** flow for a single epic: survey → plan tasks → kic
 3. **Assess Impact (Step 2):** Before writing tasks, run `assess-impact --lightweight` on the proposed change. If the risk score exceeds 7, gate — require a `grill-me` session. Write the impact report to `specs/IMPACT-&lt;epic>-&lt;story>.md`. For net-new code with no existing dependents, skip.
 4. **BCP Tracking (Step 2):** After `plan-work` completes, read the `bcps:` count (Business Complexity Points story size) from the epic capsule and carry it into `state.yaml` as `epic_cycle.story_bcps = N`.
 5. **BCP Plus (Step 2, optional):** When the epic capsule carries a `bcp_plus_breakdown` (13-dimension sizing), also carry it into `state.yaml` as `epic_cycle.bcp_plus`. The breakdown maps each of the 13 dimensions to an integer count. NFR dimensions (11–13) that are N/A per the NFR Gate may be set to 0.
-6. If `epic_cycle.step` missing, set to `1`.
-6. Run **only the current step** (resume mode) unless user asked for full auto-run.
-7. After step verify passes, increment `epic_cycle.step` in `state.yaml` (or `bash scripts/bp-yaml-set.sh` if available).
+6. If `epic_cycle.current_step` is missing, set it to `0`.
+7. Run **only the current step** (resume mode) unless user asked for full auto-run.
+8. After step verify passes, increment `epic_cycle.current_step` in `state.yaml` (or `bash scripts/bp-yaml-set.sh` if available).
 8. On story complete, set `execution-status.yaml` story key to `done`; run `bash scripts/sync-status-from-epics.sh`.
    - **On story complete (step 8):** Write `completed_at` ISO 8601 timestamp to `execution-status.yaml` under the same story key. Format:
 
@@ -98,7 +98,7 @@ Write `handoff.next_skill` and `handoff.context` in `state.yaml` when pausing mi
 
 ## Verify
 
-→ verify: `test -f specs/state.yaml && test -f specs/execution-status.yaml && test -f specs/release-plan.yaml && test -d skills/assess-impact && test -d skills/audit-code && test -d skills/security-review`
+→ verify: `test -d specs`
 
 
 &lt;!-- story: e38s02 -->

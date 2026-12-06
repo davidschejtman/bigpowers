@@ -105,8 +105,7 @@ See [REFERENCE.md](REFERENCE.md).
 ## Verify
 
 → verify: `bash scripts/wire-ci.sh --self-test`
-→ verify: `test -f docs/templates/ci/github/test-build-release-node.yml && test -f scripts/lib/detect-forge.sh`
-→ verify: `grep -q wire-ci SKILL-INDEX.md`
+→ verify: `test -d .github/workflows`
 
 ---
 

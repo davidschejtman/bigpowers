@@ -42,6 +42,10 @@ Short form:
 
 > **HARD GATE** — Do NOT enact the plan or generate specifications until the user explicitly confirms shared understanding. Wait for explicit approval (e.g., "looks good", "confirmed", "proceed") before transitioning to any implementation, spec-writing, or task-slicing step.
 
+## Verify
+
+→ verify: `test -d specs`
+
 ---
 
 # Docs Mode — Full Process

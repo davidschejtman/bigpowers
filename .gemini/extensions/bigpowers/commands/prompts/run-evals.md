@@ -9,6 +9,18 @@ description: "Eval-Driven Development — define capability and regression evals
 
 ## Process
 
+Before writing eval artifacts, ensure the consumer has the benchmark contract:
+
+```bash
+mkdir -p specs/benchmarks
+test -f specs/benchmarks/SCHEMA.md || cat > specs/benchmarks/SCHEMA.md <<'EOF'
+# Benchmark Schema
+
+Benchmark records must identify the capability, grader type, strictness tier,
+run count, and pass count.
+EOF
+```
+
 1. Name the capability under test (one sentence).
 2. Write `specs/EVALS-<feature>.md` with:
    - **Capability evals** (does it do the job?)

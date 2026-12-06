@@ -99,9 +99,10 @@ Side effects happen inline as decisions crystallize:
 
 ### 5. Import-boundary hygiene (e45s14)
 
-When a deepening move **splits or merges modules**, update `specs/import-boundaries.json` (Playwright `DEPS.list` pattern) — declare which `scripts/lib/*.sh` files may `source` which peers. CI enforces via:
+When a deepening move **splits or merges modules**, update `specs/import-boundaries.json` (Playwright `DEPS.list` pattern) — declare which `scripts/lib/*.sh` files may `source` which peers. No file yet? Seed the empty allowlist first; an absent file is not evidence that an import is safe. CI enforces via:
 
 ```bash
+test -e specs/import-boundaries.json || printf '%s\n' '{"version":1,"boundaries":[]}' > specs/import-boundaries.json
 bash scripts/check-import-boundaries.sh
 ```
 
@@ -110,8 +111,6 @@ Run the check before proposing cross-module `source` edges. Convention docs alon
 ## Verify
 
 → verify: `test -f specs/import-boundaries.json && bash scripts/check-import-boundaries.sh`
-
-
 
 <!-- story: e07s02 -->
 

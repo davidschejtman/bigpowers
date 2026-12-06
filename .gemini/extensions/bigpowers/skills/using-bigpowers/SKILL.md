@@ -9,7 +9,7 @@ disable-model-invocation: true
 > **HARD GATE** — **HARD GATE** — This skill is the entry point. Do NOT skip it when onboarding new users or starting a new session. It establishes the bigpowers methodology, lifecycle phases, and conventions.
 
 
-Welcome to **bigpowers** — a lifecycle of agent skills for production-ready, TDD-driven software by solo developers. The live catalog and its count are generated in [`SKILL-INDEX.md`](../../SKILL-INDEX.md); never hardcode the number here.
+Welcome to **bigpowers** — a lifecycle of agent skills for production-ready, TDD-driven software. The package contains the live catalog; find skills with `search-skills`.
 
 ## Install
 
@@ -101,7 +101,7 @@ Start the HTTP dashboard with `visual-dashboard` → `GET /api/status?projectDir
 - **Integrate:** team default is `gh pr` (team-pr); solo profile uses `land-branch.sh`. Never create GitHub issues from skills — use local Markdown files instead.
 - **One skill, one thing.** If you're unsure which skill to call, call `survey-context` — it reads your current state and recommends the next step.
 - **verify: every step.** Every epic task must have `verify: <runnable command>`. Evidence over claims.
-- **The full catalog is auto-generated.** See `SKILL-INDEX.md`; find skills with `search-skills`.
+- **The full catalog is auto-generated.** The package contains the live catalog; find skills with `search-skills`.
 
 ## After this
 

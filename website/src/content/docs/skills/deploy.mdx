@@ -46,10 +46,10 @@ If no manifest is found, prompt the user with: "No detected build command. Pass 
 ### 2. Build the artifact
 
 ```bash
-npm run build
+bash -c "${BUILD_COMMAND:-npm run build}"   # BUILD_COMMAND overrides the detected command
 ```
 
-Or the detected command from step 1. If the build fails, exit non-zero and report the build output.
+Use `$BUILD_COMMAND` when set; otherwise execute the command detected from the manifest. If the build fails, exit non-zero and report the build output.
 
 ### 3. Verify the artifact
 
@@ -109,4 +109,4 @@ Before declaring deploy success, verify **three independent facts** — build ar
 
 ## Verify
 
-→ verify: `command -v curl >/dev/null 2>&1 && test -f skills/smoke-test/SKILL.md`
+→ verify: `command -v curl >/dev/null 2>&1 && test -x scripts/run-smoke.sh`

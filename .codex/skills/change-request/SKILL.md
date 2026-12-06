@@ -22,7 +22,7 @@ Intake a new requirement mid-flight without disrupting work in progress.
 1. **Capture**: What is the change? What problem does it solve?
 2. **Locate**: Which existing stories in `specs/epics/` does it affect or replace?
 3. **Draft**: Add story + `tasks[]` with Gherkin-style AC in epic YAML (each task has `verify`). Tag requirement deltas: `ADDED` / `MODIFIED` / `REMOVED` / `RENAMED` with before/after for non-`ADDED` changes (e45s29).
-4. **Place**: Append story under existing epic capsule, or create `specs/epics/eNN-slug.yaml` and register in `release-plan.yaml` `epics[]`.
+4. **Place**: Append story under existing epic capsule, or create `specs/epics/eNN-slug/epic.yaml` and register the capsule directory in `release-plan.yaml` `epics[]`.
 5. **Score**: Compute WSJF; note if it outranks in-progress work.
 
 → verify: `grep -c 'stories:' specs/epics/*/epic.yaml`
@@ -33,7 +33,7 @@ Value-engineering pass over the full release using WSJF.
 
 See [REFERENCE.md](REFERENCE.md) for the full WSJF scoring rubric.
 
-1. **Score** each epic/story: BV + TC + RR / Job Size.
+1. **Score** each epic/story: `(BV + TC + RR) / Job Size`.
 2. **Re-sort** `release-plan.yaml` `epics[]` and per-epic `wsjf` fields.
 3. **Flag cut candidates**: WSJF < 1.5.
 4. **Update** `specs/release-plan.yaml` and epic `wsjf` keys with rationale.

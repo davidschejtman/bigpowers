@@ -99,7 +99,7 @@ See [REFERENCE.md — REQUIREMENTS_TRACE.yaml format](./REFERENCE.md#requirement
 
 ### Step 4 — Generate state.yaml
 
-Always regenerate `specs/state.yaml` from scratch in bigpowers YAML format (see REFERENCE.md for template). The **handoff block is mandatory** and must include all four fields:
+If `specs/state.yaml` already exists, ask the user: "state.yaml exists. [overwrite / merge / skip]". Never replace it without explicit confirmation. On `merge`, preserve existing fields and update only migration-owned values; on `skip`, leave it unchanged. If it does not exist, create it in bigpowers YAML format (see REFERENCE.md for the template). The **handoff block is mandatory** and must include all four fields:
 
 See [REFERENCE.md](REFERENCE.md) — `active_flow: null...`
 
@@ -168,14 +168,14 @@ Transform:
 
 ---
 
-### `.planning/phases/XX-name/XX-CONTEXT.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/`
+### `.planning/phases/XX-name/XX-CONTEXT.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/`
 
 GSD CONTEXT.md has 6 sections: domain, decisions, canonical_refs, code_context, specifics, deferred.
 
 Transform:
-- `domain` → `plans/TECH_STACK_LATEST.md` Domain section
+- `domain` → `tech-stack.md` Domain section
 - `decisions` → scan each: if hard-to-reverse + surprising → `specs/adr/NNNN-{slug}.md`; if lightweight → `specs/DECISION-LOG_LATEST.md`
-- `canonical_refs` → Reference links in TECH_STACK
+- `canonical_refs` → Reference links in tech-stack
 - `code_context` → Architecture section
 - `deferred` → `SCOPE_LATEST.yaml` `out_of_scope` (with "(deferred from GSD)" note)
 
@@ -255,8 +255,8 @@ These GSD artifacts are not migrated — they are execution records, not plannin
 | 3–68 | Navigation |
 | 69–70 | spec-kit → bigpowers Mapping |
 | 71–84 | Artifact Locations |
-| 85–94 | `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/TECH_STACK_LATEST.md` |
-| 95–105 | `plan.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/release-plan.yaml` + `specs/epics/` |
+| 85–94 | `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/tech-stack.md` |
+| 95–105 | `plan.md` → `specs/tech-architecture/tech-stack.md` + `specs/release-plan.yaml` + `specs/epics/` |
 | 106–114 | `tasks.md` → `specs/epics/` (via slice-tasks) |
 | 115–120 | `.specify/` state |
 | 121–122 | BMAD → bigpowers Mapping |
@@ -264,7 +264,7 @@ These GSD artifacts are not migrated — they are execution records, not plannin
 | 142–148 | `product-brief.md` / `prfaq-{project}.md` → `specs/product/VISION_LATEST.yaml` |
 | 149–160 | `prd.md` → `specs/product/SCOPE_LATEST.yaml` + `GLOSSARY_LATEST.yaml` |
 | 161–167 | `addendum.md` + `decision-log.md` → `specs/adr/` + `specs/DECISION-LOG_LATEST.md` |
-| 168–174 | `architecture.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/` |
+| 168–174 | `architecture.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/` |
 | 175–178 | `epic-*.md` → `specs/release-plan.yaml` + `specs/epics/eNN-*.yaml` |
 | 179–182 | `story-*.md` → `specs/epics/` stories |
 | 183–188 | `project-context.md` → `CLAUDE.md` |
@@ -329,7 +329,7 @@ project-root/
         └── log.jsonl
 ```
 
-### `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/TECH_STACK_LATEST.md`
+### `spec.md` → `specs/product/SCOPE_LATEST.yaml` + `specs/tech-architecture/tech-stack.md`
 
 spec-kit `spec.md` focuses on: who uses it, user journeys, success criteria, what's in/out of scope.
 
@@ -339,12 +339,12 @@ Transform:
 - Domain terms / glossary → `requirements/GLOSSARY_LATEST.yaml`
 - Problem statement / vision → `requirements/VISION_LATEST.yaml`
 
-### `plan.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/release-plan.yaml` + `specs/epics/`
+### `plan.md` → `specs/tech-architecture/tech-stack.md` + `specs/release-plan.yaml` + `specs/epics/`
 
 spec-kit `plan.md` covers: technology stack, architectural patterns, implementation constraints.
 
 Transform:
-- Technology decisions → `plans/TECH_STACK_LATEST.md` Technology section
+- Technology decisions → `tech-stack.md` Technology section
 - Architecture patterns → Architecture section
 - Hard decisions with trade-offs → `specs/adr/NNNN-{slug}.md`
 - Phased approach / milestones → `release-plan.yaml` epic entries
@@ -412,12 +412,12 @@ Transform:
 - Lightweight decisions → `specs/DECISION-LOG_LATEST.md` (date | decision | rationale)
 - `addendum.md` change signals → note in `SCOPE_LATEST.yaml` metadata
 
-### `architecture.md` → `specs/tech-architecture/TECH_STACK_LATEST.md` + `specs/adr/`
+### `architecture.md` → `specs/tech-architecture/tech-stack.md` + `specs/adr/`
 
 Transform:
 - ADR sections → individual `specs/adr/NNNN-{slug}.md` files
-- System overview / data models → TECH_STACK Architecture section
-- API contracts → keep at `docs/api.md` or similar; link from TECH_STACK
+- System overview / data models → tech-stack Architecture section
+- API contracts → keep at `docs/api.md` or similar; link from tech-stack
 
 ### `epic-*.md` → `specs/release-plan.yaml` + `specs/epics/eNN-*.yaml`
 
@@ -630,7 +630,7 @@ handoff:
   required_reading:
     - specs/product/VISION_LATEST.yaml
     - specs/product/SCOPE_LATEST.yaml
-    - specs/tech-architecture/TECH_STACK_LATEST.md
+    - specs/tech-architecture/tech-stack.md
     - specs/release-plan.yaml
   next_skill: survey-context
 
@@ -712,7 +712,7 @@ handoff:
   required_reading:
     - specs/product/VISION_LATEST.yaml
     - specs/product/SCOPE_LATEST.yaml
-    - specs/tech-architecture/TECH_STACK_LATEST.md
+    - specs/tech-architecture/tech-stack.md
     - specs/release-plan.yaml
   next_skill: survey-context
 ```

@@ -98,14 +98,22 @@ A clean run looks like: `col=0px overlay=0px baseline≤4px ink=0px` → `GRID V
 
 ## PART 5 — WORKFLOW
 1. Pick the subject; gather real photos; host them publicly.
-2. Generate the scaffold: `python3 grid_tokens.py` (or `--scaffold` for a full page; `--cols/--baseline/--gutter/--margin/--maxw/--accent` to taste; it warns if gutter/margin aren't baseline multiples).
-3. Build spreads as **subgrid bands**; place everything by **column line**; lock spacing/line-heights/media heights to the **baseline**.
-4. Add the overlay (same content box) + toggle + optical-alignment JS (already in the scaffold; point its selector list at your display elements).
-5. Publish, then **verify**: `CHROME=… PUP=… node verify_grid.js <file-or-url> --widths=1440,1180,900`. Eyeball a top-left zoom crop. Fix, republish.
+2. Generate the scaffold from any project directory:
+   Save the output as `grid.html` for verification:
+   `PACKAGE_ROOT="$(cd "$(dirname "$(realpath scripts)")" && pwd)"; python3 "$PACKAGE_ROOT/skills/align-grid/scripts/grid_tokens.py" --scaffold > grid.html`.
+3. Build spreads as **subgrid bands**; place everything by **column line**; lock spacing, line-heights, and media heights to the baseline.
+4. Add the overlay (same content box), toggle, and optical-alignment JS from the scaffold.
+5. Publish, then **verify**:
+   `PACKAGE_ROOT="$(cd "$(dirname "$(realpath scripts)")" && pwd)"; CHROME=… PUP=… node "$PACKAGE_ROOT/skills/align-grid/scripts/verify_grid.js" <file-or-url> --widths=1440,1180,900`.
+   Eyeball a top-left zoom crop. Fix, republish.
 
 ## SCRIPTS
 - **`grid_tokens.py`** — deterministic scaffold generator. Emits the `:root` tokens, `.grid`/`.band` (subgrid) scaffold, `.guides` overlay CSS, toggle JS, and the optical-alignment JS — all wired to one source of truth. `--scaffold` emits a full minimal HTML page. No network/credentials.
 - **`verify_grid.js`** — Puppeteer harness implementing all four checks above with the corrected both-edges column math, the optical-exclusion, per-element column-line ink targeting, and PASS/FAIL output at multiple widths. Env: `CHROME` (chrome binary), `PUP` (puppeteer-core module path).
+
+## Verify
+
+→ verify: `python3 "$(dirname "$(realpath scripts)")/skills/align-grid/scripts/grid_tokens.py" --scaffold | grep -q 'grid-on'`
 
 ## CREED
 A grid you can't toggle on and measure is a mood board, not a system. Build it from one source of truth, prove it at 0px, and align the **ink**.

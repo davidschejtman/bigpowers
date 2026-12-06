@@ -5,8 +5,9 @@ alwaysApply: false
 
 # Maintain Wiki
 
-Three operations for keeping the OKF wiki bundle consistent with its source docs.
+> **HARD GATE** — Do NOT publish wiki pages until source documents and generated pages pass the lint checks.
 
+Three operations for keeping the OKF wiki bundle consistent with its source docs.
 ## INGEST
 
 Read source doc (CLAUDE.md, CONVENTIONS.md, or SKILL.md) and write/update OKF concept pages:
@@ -60,4 +61,4 @@ grep -ril "keyword" specs/skills-wiki/skills/*.md
 
 ## Verify
 
-→ verify: `test -d specs/skills-wiki && test -d specs/conventions-wiki && test -d specs/agent-guide`
+→ verify: `test -f specs/skills-wiki/index.md && test -f specs/conventions-wiki/index.md && find specs/agent-guide -type f -name '*.md' -print -quit | grep -q .`

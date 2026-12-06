@@ -55,7 +55,7 @@ If `CLAUDE.md` exists at the project root, read it for project context (stack, c
 
 ### 4. Check VCS state
 
-Read `state.yaml` `vcs.kind` (or resolve `auto`). Use native identity:
+Determine the project's VCS from the available metadata and commands. Prefer Git when `.git` exists; use Jujutsu when `jj status` succeeds without a Git checkout. Record the current identity in `state.yaml` under the canonical `git.*` fields when updating session state.
 
 ```bash
 # Git
@@ -64,7 +64,7 @@ git status --short; git log --oneline -5; git branch --show-current
 jj status; jj log -r 'mine() & ::@' -n 5
 ```
 
-For Jujutsu, compare stable change IDs and bookmarks with the `vcs` block; never interpret colocated Git's detached HEAD as branch state.
+For Jujutsu, compare stable change IDs and bookmarks with the `git.*` block when present; never interpret colocated Git's detached HEAD as branch state.
 
 ### 5. Map the lifecycle phase
 
@@ -89,9 +89,8 @@ Prefer `specs/state.yaml` `active_flow` and `handoff.next_skill` when present.
 
 Based on the phase and state, recommend the most useful next step:
 
-- **If in Plan/Bug phase and on `main`**: Suggest `kickoff-branch` next.
-- **If in Initiate phase**: Suggest `develop-tdd` or `execute-plan` or `ship-epic`.
-- **If in Execute phase**: Suggest `ship-epic` (resume) or `develop-tdd` for `active_story_id`.
+- **If in Initiate phase**: Suggest `develop-tdd` or `execute-plan` or `build-epic`.
+- **If in Execute phase**: Suggest `build-epic` (resume) or `develop-tdd` for `active_story_id`.
 - **If in Verify phase**: Suggest `verify-work` (UAT) or `run-evals`.
 
 Example:
@@ -101,7 +100,7 @@ Active branch: feat/e02-verify (state.yaml matches)
 release-plan.yaml: v3.0.0, 10 epics
 active_epic_id: e02
 
-Suggested next: ship-epic (resume e02s01 at develop-tdd)
+Suggested next: build-epic (resume e02s01 at develop-tdd)
 ```
 
 Be specific — name the exact skill and why. If multiple options exist, list them in priority order.
@@ -129,7 +128,7 @@ Loop through all `specs/epics/*/epic.yaml` files and print a summary of story co
 
 ### check-gates (absorbed)
 
-Print `active_flow`, validate YAML, then show `git status` or `jj status` according to `vcs.kind`. Use before handoffs or context transitions.
+Print `active_flow`, validate YAML, then show `git status` or `jj status` according to the detected VCS. Use before handoffs or context transitions.
 
 ## Handoff
 

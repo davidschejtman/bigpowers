@@ -96,3 +96,8 @@ From "A Philosophy of Software Design":
 - Don't skip comparison — the value is in contrast
 - Don't implement — this is purely about interface shape
 - Don't evaluate based on implementation effort
+
+
+## Verify
+
+→ verify: `test -d specs`

@@ -20,9 +20,9 @@ Read `specs/release-plan.yaml + epic capsule directories` fully before proceedin
 
 ### 1. Extract story IDs
 
-From release-plan.yaml, collect all story IDs (e.g. `1.1`, `1.2`, `2.1`).
+From release-plan.yaml and epic capsules, collect canonical story IDs matching `eNNsNN` (for example `e45s01`, `e45s32`).
 
-→ verify: `grep -rho 'e[0-9]\+s[0-9]\+' specs/release-plan.yaml specs/epics/*/epic.yaml 2>/dev/null | sort -u | head -1 | grep -q .`
+→ verify: `grep -rhoE 'e[0-9]{2}s[0-9]{2}' specs/release-plan.yaml specs/epics/*/epic.yaml 2>/dev/null | sort -u | head -1 | grep -q .`
 
 ### 2. Search for story tags in code
 
