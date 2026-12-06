@@ -20,8 +20,10 @@ bug_cycle:
   - 3
   - 4
 handoff:
-  last_step_completed: Branch pushed to fork davidschejtman/bigpowers (fix/consumer-project-defects @
-    5c007bd0); no PR, not landed on main
+  last_step_completed: 'Fork davidschejtman/bigpowers@fix/consumer-project-defects (fc458e0d) installed globally:
+    pi package git:github.com/davidschejtman/bigpowers replaces npm:bigpowers; omp extension PACKAGE_ROOT and
+    78 ~/.omp/agent/skills links point at ~/.pi/agent/git/github.com/davidschejtman/bigpowers. Not landed
+    on upstream main.'
   next_skill: release-branch
   context: 'fix/consumer-project-defects ready to land: consumer-project fixes, quick-fixes 68c18e7a/ba505d69/01dcdffe/5b8c9f32,
     WIP commits 6b538d83..1fb9d635, guard-git bypass fix 23719ab7. Full golden suite not re-run since
@@ -95,6 +97,10 @@ decisions:
 - gate: guard-git-bypass-fix
   reason: Security review found 3 MEDIUM + 1 LOW guard-git bypasses (no HIGH). Fixed via fix-bug with
     14 RED-then-GREEN cases; unresolvable `cd` targets still allowed to avoid false blocks.
+- gate: fork-global-install
+  reason: 'User chose fork over upstream PR. pi and omp both load the fork clone (updated via `pi update`);
+    ~/.claude/skills still links to ~/dev/bigpowers. Upstream release (PR/land) deferred; audit range
+    stale after the state commit.'
 metrics:
   story_start: null
   story_end: null
