@@ -17,7 +17,7 @@
 
 set -uo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/detect-forge.sh
 source "$REPO_ROOT/scripts/lib/detect-forge.sh"
 

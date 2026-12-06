@@ -12,9 +12,10 @@
 #   bash scripts/verify-cwe-fixture-sync.sh [--self-test]
 set -uo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SKILL_MD="$REPO_ROOT/skills/security-review/SKILL.md"
-FIXTURES="$REPO_ROOT/skills/security-review/fixtures"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+PACKAGE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+SKILL_MD="$PACKAGE_ROOT/skills/security-review/SKILL.md"
+FIXTURES="$PACKAGE_ROOT/skills/security-review/fixtures"
 
 fail=0
 note() { echo "  $1"; }

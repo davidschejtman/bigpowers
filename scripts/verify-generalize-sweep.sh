@@ -6,8 +6,9 @@
 #   bash scripts/verify-generalize-sweep.sh specs/verifications/generalize-sweep-BUG-*.json
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+WORK_ROOT="${PWD:-$REPO_ROOT}"
 
 validate_artifact() {
   local file="$1"
@@ -19,7 +20,7 @@ validate_artifact() {
 }
 
 self_test() {
-  local dir="$REPO_ROOT/specs/verifications/fixtures"
+  local dir="$WORK_ROOT/specs/verifications/fixtures"
   mkdir -p "$dir"
   local sample="$dir/generalize-sweep-selftest.json"
   cat > "$sample" <<'JSON'
@@ -32,7 +33,7 @@ self_test() {
 }
 JSON
   validate_artifact "$sample"
-  grep -q 'generalize-fix' skills/validate-fix/SKILL.md
+  grep -q 'generalize-fix' "$REPO_ROOT/skills/validate-fix/SKILL.md"
   echo "verify-generalize-sweep: self-test OK"
 }
 

@@ -25,14 +25,37 @@ from simple_yaml import parse_simple_yaml
 
 exec_status = parse_simple_yaml(exec_status_file.read_text()) if exec_status_file.exists() else {}
 release_plan = parse_simple_yaml(release_plan_file.read_text()) if release_plan_file.exists() else {}
-cycle_times = parse_simple_yaml(cycle_times_file.read_text()) if cycle_times_file.exists() else {"stories": []}
+
+def load_cycle_records(path):
+    if not path.exists():
+        return []
+    text = path.read_text()
+    documents = [part for part in text.split("\n---") if part.strip()]
+    records = []
+    for document in documents:
+        parsed = parse_simple_yaml(document)
+        if isinstance(parsed, dict):
+            records.append(parsed)
+        elif isinstance(parsed, list):
+            records.extend(item for item in parsed if isinstance(item, dict))
+    return records
+
+cycle_records = load_cycle_records(cycle_times_file)
 bugs_registry = parse_simple_yaml(bugs_registry_file.read_text()) if bugs_registry_file.exists() else {"bugs": []}
 
-# Build cycle-times lookup
+# Build cycle-times lookup. The current ledger is an OKF multi-document stream;
+# retain compatibility with the former {stories: [...]} representation.
 ct_lookup = {}
-for ct in cycle_times.get("stories", []):
+for ct in cycle_records:
     if isinstance(ct, dict):
-        ct_lookup[ct.get("id", "")] = ct
+        story_id = ct.get("id", "")
+        if story_id:
+            ct_lookup[story_id] = ct
+legacy_cycle = parse_simple_yaml(cycle_times_file.read_text()) if cycle_times_file.exists() else {}
+if isinstance(legacy_cycle, dict) and isinstance(legacy_cycle.get("stories"), list):
+    for ct in legacy_cycle["stories"]:
+        if isinstance(ct, dict) and ct.get("id"):
+            ct_lookup[ct["id"]] = ct
 
 # Build JUnit XML
 stories = exec_status.get("stories", {})
@@ -60,8 +83,14 @@ for story_id in sorted(stories.keys()):
     security_max = story.get("security_max", "none")
 
     ct_data = ct_lookup.get(story_id, {})
+    dora = ct_data.get("dora", {}) if isinstance(ct_data, dict) else {}
+    effort = ct_data.get("effort", {}) if isinstance(ct_data, dict) else {}
     cycle_minutes = ct_data.get("cycle_minutes", 0) if isinstance(ct_data, dict) else 0
+    cycle_minutes = cycle_minutes or dora.get("lead_time_for_changes_min", 0)
     bcp_per_hour = ct_data.get("bcp_per_hour", 0) if isinstance(ct_data, dict) else 0
+    if not bcp_per_hour and isinstance(effort, dict):
+        hours = float(effort.get("effort_hours") or 0)
+        bcp_per_hour = float(ct_data.get("bcps") or 0) / hours if hours else 0
 
     time_seconds = cycle_minutes * 60.0 if cycle_minutes else 0.0
 

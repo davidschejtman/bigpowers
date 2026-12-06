@@ -35,8 +35,13 @@ def set_path(path: Path, dotted_key: str, value: str) -> None:
         cur = cur[part]
     last = parts[-1]
 
+    stripped = value.strip()
     if value.lower() in ("true", "false"):
         cur[last] = value.lower() == "true"
+    elif stripped[:1] in ("[", "{"):
+        # Flow collection ('[1, 2]', '{a: 1}'): store a real list/map, not the
+        # literal string, so list-typed fields (completed_phases) stay lists.
+        cur[last] = yaml.safe_load(stripped)
     else:
         try:
             cur[last] = int(value)

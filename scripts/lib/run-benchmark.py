@@ -169,6 +169,19 @@ def run_benchmark(skill: str, baseline: bool = False) -> dict:
         "validation": build_split_report(val_sc, runs),
         "scenarios": scenario_details(scenarios, runs),
     }
+    baseline_path = REPORTS_DIR / f"baseline-{skill}.json"
+    if baseline_path.exists() and not baseline:
+        baseline_report = json.loads(baseline_path.read_text())
+        baseline_score = baseline_report.get("validation", {}).get("with_skill")
+        current_score = report["validation"]["with_skill"]
+        report["baseline"] = {
+            "validation_with_skill": baseline_score,
+            "validation_delta": delta_of(current_score, baseline_score),
+            "status": (
+                "REGRESSION" if current_score is not None and baseline_score is not None and current_score < baseline_score
+                else "STABLE_OR_IMPROVED"
+            ),
+        }
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     yaml_path = REPORTS_DIR / f"BENCHMARK-{skill}-{today}.yaml"
     json_path = REPORTS_DIR / f"benchmark-{skill}.json"
@@ -187,6 +200,7 @@ def run_benchmark(skill: str, baseline: bool = False) -> dict:
                     "pass_at_k_without": report["validation"]["without_skill"],
                     "delta": report["validation"]["delta"],
                 },
+                "baseline": report.get("baseline"),
                 "scenarios": report["scenarios"],
             },
             f,
@@ -203,6 +217,8 @@ def run_benchmark(skill: str, baseline: bool = False) -> dict:
         shutil.copy(json_path, REPORTS_DIR / f"baseline-{skill}.json")
         print(f"Pinned baseline for {skill}")
     print(delta_summary(report["validation"]["delta"]))
+    if report.get("baseline"):
+        print(f"Baseline comparison: {report['baseline']['status']} (validation Δ {report['baseline']['validation_delta']})")
     return report
 
 
