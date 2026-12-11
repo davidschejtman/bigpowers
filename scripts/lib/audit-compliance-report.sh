@@ -8,15 +8,16 @@ AUDIT_COMPLIANCE_REPORT_LOADED=1
 # A score sitting exactly on the 94% threshold has zero margin: one more
 # failing scenario (the suite grows over time) blocks all forward work under
 # this repo's own Always-Green doctrine — it already happened once mid-session.
-# pass-warn surfaces a thinning margin before it goes red; it still exits 0,
+# concerns surfaces a thinning margin before it goes red; it still exits 0,
 # it does not block, it only makes the OKF report and terminal output loud
 # about a score close enough to the threshold to be worth attention.
+# Values must stay within the OKF gate_status enum (docs/references/okf.md).
 audit_gate_status() {
   local score="$1"
   if [[ "$score" -lt 94 ]]; then
     echo "fail"
   elif [[ "$score" -lt 97 ]]; then
-    echo "pass-warn"
+    echo "concerns"
   else
     echo "pass"
   fi
@@ -89,7 +90,7 @@ audit_print_summary_and_exit() {
       echo "  GATE: PASS"
       exit 0
       ;;
-    pass-warn)
+    concerns)
       echo "  GATE: PASS (WARNING: ${SCORE}% is within 3 points of the 94% threshold — margin is thin)"
       exit 0
       ;;

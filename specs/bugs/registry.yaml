@@ -947,3 +947,19 @@ bugs:
     scope: installer
     title: "Antigravity global installer targets undiscoverable ~/.gemini/antigravity-cli/skills instead of ~/.gemini/config/plugins/bigpowers"
     file: bugs/BUG-2026-11-26-agy-plugin-install.md
+  - id: BUG-2026-12-06-guard-git-policy-bypasses
+    status: fixed
+    severity: medium
+    scope: guard-git
+    title: "guard-git commit/push policy misses grouped, cd'd and refname-DWIM forms"
+    file: bugs/BUG-2026-12-06-guard-git-policy-bypasses.md
+  - id: BUG-2026-12-11-audit-okf-gate-status
+    status: fixed
+    severity: medium
+    scope: verification gates
+    title: "audit-compliance writes gate_status pass-warn, which the OKF validator rejects"
+    file: bugs/BUG-2026-12-11-audit-okf-gate-status.md
+    files_changed: "scripts/lib/audit-compliance-report.sh, tests/test-audit-okf-report.sh, scripts/lib/golden-suite-gates.sh"
+    approach: "Write the OKF enum value concerns for the thin-margin band (94-96%); keep exit 0 and the terminal warning"
+    risk_level: "low"
+    commit_message: "fix(gates): write OKF gate_status concerns for the thin-margin audit band"
