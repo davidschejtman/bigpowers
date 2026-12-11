@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "command": "bun \"${CURSOR_PLUGIN_ROOT}/hooks/bigpowers.ts\"", "timeout": 15 }
+    ],
+    "beforeSubmitPrompt": [
+      { "command": "sh \"${CURSOR_PLUGIN_ROOT}/hooks/tools.sh\"", "timeout": 5 },
+      { "command": "bun \"${CURSOR_PLUGIN_ROOT}/hooks/bigpowers.ts\"", "timeout": 15 }
+    ],
+    "preToolUse": [
+      { "command": "bun \"${CURSOR_PLUGIN_ROOT}/hooks/bigpowers.ts\"", "matcher": "^(Shell|Write|Delete)$", "timeout": 20 }
+    ],
+    "postToolUse": [
+      { "command": "bun \"${CURSOR_PLUGIN_ROOT}/hooks/bigpowers.ts\"", "matcher": "^(Shell|Write|Delete|Read)$", "timeout": 15 }
+    ],
+    "stop": [
+      { "command": "bun \"${CURSOR_PLUGIN_ROOT}/hooks/bigpowers.ts\"", "timeout": 15, "loop_limit": 1 }
+    ]
+  }
+}

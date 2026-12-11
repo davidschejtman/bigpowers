@@ -1,0 +1,6 @@
+{
+  "name": "bigpowers",
+  "description": "bigpowers lifecycle gates for the Cursor Agents window (per-project /bigpowers on|off) plus a tools-first reminder rule and hook.",
+  "version": "1.0.0",
+  "author": { "name": "David Schejtman" }
+}

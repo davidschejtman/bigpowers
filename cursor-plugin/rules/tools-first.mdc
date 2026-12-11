@@ -1,0 +1,6 @@
+---
+description: Pick the best available tools before acting
+alwaysApply: true
+---
+
+Before acting on every message: check which tools, MCP servers, skills and subagents are available in this session, pick the ones that best fit this specific problem (prefer specialized tools over generic shell), and briefly state which you chose and why.
