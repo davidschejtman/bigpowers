@@ -4,10 +4,10 @@ Cursor plugin that brings the bigpowers lifecycle gates of the omp extension to 
 
 ## What it does
 
-- **Rule `tools-first`** (always applied) and **hook `tools.sh`** (`beforeSubmitPrompt`): every prompt reminds the agent to check the available tools, MCP servers, skills and subagents and pick the best fit.
+- **Rule `tools-first`** (always applied) and **hook `tools.sh`** (`beforeSubmitPrompt`, registered in `~/.cursor/hooks.json`, see Install): every prompt reminds the agent to check the available tools, MCP servers, skills and subagents and pick the best fit.
 - **Hook `bigpowers.ts`**, off by default, enabled per project:
   - injects the detected phase, epic, story and next skill from `specs/`;
-  - blocks Shell and project writes until a bigpowers skill is read in the prompt;
+  - blocks Shell and project writes until a bigpowers skill is read in the conversation (a skill read once stays valid for the next prompts);
   - before Build, only `specs/` and root `CLAUDE.md`, `AGENTS.md`, `CONVENTIONS.md` may change;
   - from Build on, code does not change on `main`/`master`;
   - runs the package `hooks/pre-tool-use.sh` for git commands and file edits;
@@ -26,6 +26,17 @@ Cursor loads local plugins only from real folders inside `~/.cursor/plugins/loca
 rm -rf ~/.cursor/plugins/local/bigpowers
 cp -R cursor-plugin ~/.cursor/plugins/local/bigpowers
 ```
+
+Add `tools.sh` to `beforeSubmitPrompt` in `~/.cursor/hooks.json`:
+
+```json
+{
+  "command": "[ ! -f \"$HOME/.cursor/plugins/local/bigpowers/hooks/tools.sh\" ] || sh \"$HOME/.cursor/plugins/local/bigpowers/hooks/tools.sh\"",
+  "timeout": 5
+}
+```
+
+It is registered there, not in the plugin `hooks/hooks.json`, because Cursor drops all plugin hooks when it fails to fetch the plugin list from its server (for example after a network drop) and does not restore them until the window reloads. Hooks in `~/.cursor/hooks.json` keep running.
 
 Then run **Developer: Reload Window** and confirm the rule and hooks under **Customize**. Run the same two commands again after updating the repo.
 
