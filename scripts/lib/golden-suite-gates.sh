@@ -123,6 +123,9 @@ GOLDEN_GATES=(
   # The audit report writes its own OKF bundle; every score band must emit a
   # gate_status the OKF validator accepts (pass-warn was rejected).
   "audit-okf-report:bash tests/test-audit-okf-report.sh:false"
+  # Cursor plugin skill gate: concurrent hooks must not drop a skill read, and a
+  # skill read once keeps working for the rest of the conversation.
+  "cursor-plugin-hook:bash tests/test-cursor-plugin-hook.sh:false"
   # P1: hooks and land-branch.sh block AI attribution, but neither runs when a PR
   # is merged with `gh pr merge`, so the rule was enforced only on the solo-local
   # path. This gate covers the commits a change introduces.

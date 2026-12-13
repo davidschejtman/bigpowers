@@ -7,7 +7,7 @@
 //
 // When on: phase/epic/story context, "skill first" gate, phase gate, branch gate, the package's
 // hooks/pre-tool-use.sh for git and files, and a state.yaml follow-up on stop.
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { detectPhase, PACKAGE_ROOT, PHASES, shellWriteTargets, skillReadIn, skillsIn, type Detection } from "./phase.ts";
@@ -22,7 +22,7 @@ const STATE_FOLLOWUP =
 
 type Json = Record<string, any>;
 interface Repo { top: string; main: string }
-interface Turn { gen: string; skills: string[]; codeChanged: boolean; stateTouched: boolean }
+interface Turn { skills: string[]; codeChanged: boolean; stateTouched: boolean }
 interface Target { rel: string; top: string }
 
 // ---------- git / project ----------
@@ -89,23 +89,29 @@ function setEnabled(project: Repo, on: boolean): void {
 
 const isOn = (project: Repo | null): project is Repo => project !== null && loadStore()[project.main] === true;
 
-// ---------- per-prompt rite state ----------
+// ---------- conversation log ----------
+// Append-only, one event per line, so concurrent hooks never overwrite each other.
+// "skill <name>" lasts for the conversation; "code|state <generation>" for one prompt.
 
-const turnPath = (input: Json) => join(RUN_DIR, `${input.conversation_id ?? "default"}.json`);
+const logPath = (input: Json) => join(RUN_DIR, `${input.conversation_id ?? "default"}.log`);
 
-function loadTurn(input: Json): Turn {
-	const fresh = { gen: input.generation_id ?? "", skills: [], codeChanged: false, stateTouched: false };
-	try {
-		const t = JSON.parse(readFileSync(turnPath(input), "utf8")) as Turn;
-		return t.gen === fresh.gen ? t : fresh;
-	} catch {
-		return fresh;
-	}
+function record(input: Json, kind: "skill" | "code" | "state", values: string[]): void {
+	if (values.length === 0) return;
+	mkdirSync(RUN_DIR, { recursive: true });
+	appendFileSync(logPath(input), values.map(v => `${kind} ${v}\n`).join(""));
 }
 
-function saveTurn(input: Json, turn: Turn): void {
-	mkdirSync(RUN_DIR, { recursive: true });
-	writeFileSync(turnPath(input), JSON.stringify({ ...turn, skills: [...new Set(turn.skills)] }));
+function loadTurn(input: Json): Turn {
+	let lines: string[] = [];
+	try {
+		lines = readFileSync(logPath(input), "utf8").split("\n");
+	} catch {}
+	const gen = input.generation_id ?? "";
+	return {
+		skills: lines.filter(l => l.startsWith("skill ")).map(l => l.slice(6)),
+		codeChanged: lines.includes(`code ${gen}`),
+		stateTouched: lines.includes(`state ${gen}`),
+	};
 }
 
 // ---------- prompt context ----------
@@ -123,7 +129,7 @@ function bigpowersBlock(project: Repo): string {
 		'<bigpowers mode="on">',
 		`Project root: ${project.top}. ${phaseLine(det)}`,
 		`Bigpowers skills live in ${SKILLS_DIR}/<name>/SKILL.md. Next skill per specs: ${det.nextSkill ?? "survey-context"}.`,
-		"1. Skill first: read the SKILL.md of the bigpowers skill that owns this prompt before acting. Until one is read in this prompt, Write/Delete inside the project and Shell are blocked.",
+		"1. Skill first: read the SKILL.md of the bigpowers skill that owns this prompt before acting, and keep following the skills you already read in this conversation. Until one is read in this conversation, Write/Delete inside the project and Shell are blocked.",
 		"2. Phase gates: Discover → Elaborate → Plan → Build → Verify → Release. Before Build only specs/ (and root CLAUDE.md, AGENTS.md, CONVENTIONS.md) may change; advance via specs/state.yaml project_cycle.current_phase.",
 		"3. From Build on, code outside specs/ changes only on a feature branch (kickoff-branch), never on main/master.",
 		"4. After every step update specs/state.yaml (session-state skill) and specs/execution-status.yaml.",
@@ -153,9 +159,7 @@ function onSubmit(input: Json): Json {
 	const toggled = toggleCommand(input.prompt ?? "", project);
 	if (toggled) return toggled;
 	if (!isOn(project)) return { continue: true };
-	const turn = loadTurn(input);
-	turn.skills.push(...skillsIn(input.prompt ?? ""));
-	saveTurn(input, turn);
+	record(input, "skill", skillsIn(input.prompt ?? ""));
 	return { continue: true, additional_context: bigpowersBlock(project) };
 }
 
@@ -184,14 +188,12 @@ function onPostTool(input: Json): Json {
 	const project = projectFor(input);
 	if (!isOn(project)) return {};
 	const ti = input.tool_input ?? {};
-	const turn = loadTurn(input);
-	if (input.tool_name === "Read") turn.skills.push(...skillsIn(ti.file_path ?? ""));
-	if (input.tool_name === "Shell") turn.skills.push(...skillReadIn(ti.command ?? ""));
-	for (const t of projectTargets(input, project)) {
-		if (t.rel === join("specs", "state.yaml")) turn.stateTouched = true;
-		else if (!isSpecs(t.rel)) turn.codeChanged = true;
-	}
-	saveTurn(input, turn);
+	if (input.tool_name === "Read") record(input, "skill", skillsIn(ti.file_path ?? ""));
+	if (input.tool_name === "Shell") record(input, "skill", skillReadIn(ti.command ?? ""));
+	const rels = projectTargets(input, project).map(t => t.rel);
+	const gen = [input.generation_id ?? ""];
+	if (rels.includes(join("specs", "state.yaml"))) record(input, "state", gen);
+	if (rels.some(r => !isSpecs(r))) record(input, "code", gen);
 	return {};
 }
 
@@ -221,7 +223,7 @@ function skillGate(input: Json, targets: Target[]): string | null {
 	const shell = input.tool_name === "Shell";
 	if (loadTurn(input).skills.length > 0 || skillReadIn(input.tool_input?.command ?? "").length > 0) return null;
 	if (!shell && targets.length === 0) return null;
-	return `[bigpowers] No bigpowers skill read in this prompt — ${input.tool_name} blocked. Read ${SKILLS_DIR}/<skill>/SKILL.md first (unsure → survey-context), then retry.`;
+	return `[bigpowers] No bigpowers skill read in this conversation — ${input.tool_name} blocked. Read ${SKILLS_DIR}/<skill>/SKILL.md first (unsure → survey-context), then retry.`;
 }
 
 async function fileAndGitGates(input: Json, project: Repo, targets: Target[]): Promise<string | null> {

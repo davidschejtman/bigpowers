@@ -963,3 +963,13 @@ bugs:
     approach: "Write the OKF enum value concerns for the thin-margin band (94-96%); keep exit 0 and the terminal warning"
     risk_level: "low"
     commit_message: "fix(gates): write OKF gate_status concerns for the thin-margin audit band"
+  - id: BUG-2026-12-11-cursor-plugin-skill-gate
+    status: fixed
+    severity: high
+    scope: cursor-plugin
+    title: "Cursor plugin skill gate blocks tools after a skill was read and resets on every prompt"
+    file: bugs/BUG-2026-12-11-cursor-plugin-skill-gate.md
+    files_changed: "cursor-plugin/hooks/bigpowers.ts, cursor-plugin/README.md, tests/test-cursor-plugin-hook.sh, scripts/lib/golden-suite-gates.sh"
+    approach: "Replace the read-modify-write JSON turn file with an append-only conversation log; skills last for the conversation, code/state flags stay per prompt"
+    risk_level: "low"
+    commit_message: "fix(cursor): keep skill reads across concurrent hooks and prompts"
